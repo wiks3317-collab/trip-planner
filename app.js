@@ -8,11 +8,11 @@ import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, mountPlacePicker, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p16";
+} from "./travel.js?v=21p17";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
-  onSnapshot, query, orderBy, serverTimestamp, writeBatch as rawWriteBatch, runTransaction, Timestamp,
+  onSnapshot, query, orderBy, where, FieldPath, serverTimestamp, writeBatch as rawWriteBatch, runTransaction, Timestamp,
   enableNetwork, disableNetwork, waitForPendingWrites, terminate, clearIndexedDbPersistence,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
@@ -426,6 +426,7 @@ function getMyTrips() {
   }
 }
 function saveMyTrip(id, name) {
+  unhideMyTrip(id);
   const list = getMyTrips().filter((t) => t.id !== id);
   list.unshift({ id, name });
   localStorage.setItem(LS_MY_TRIPS, JSON.stringify(list.slice(0, 30)));
@@ -441,6 +442,65 @@ function updateMyTripName(id, name) {
 function removeMyTrip(id) {
   localStorage.setItem(LS_MY_TRIPS, JSON.stringify(getMyTrips().filter((t) => t.id !== id)));
 }
+
+// v21p17：自動從伺服器找出「我的 UID 已經在 access 裡」的行程，不必再靠連結／代碼。
+// - 已刪除、已停用的行程不顯示；被移出行程（access 裡沒有我）的也不顯示。
+// - 使用者按「✕ 從清單移除」的行程，記在 LS_HIDDEN_TRIPS，自動偵測不會再把它加回來；
+//   之後再用連結／代碼打開那個行程（saveMyTrip）就會自動取消隱藏。
+const LS_HIDDEN_TRIPS = "tp_hidden_trips"; // [tripId]
+function getHiddenTrips() {
+  try { return JSON.parse(localStorage.getItem(LS_HIDDEN_TRIPS) || "[]") || []; } catch { return []; }
+}
+function setHiddenTrips(ids) {
+  try { localStorage.setItem(LS_HIDDEN_TRIPS, JSON.stringify([...new Set(ids)].slice(0, 200))); } catch { /* ignore */ }
+}
+function hideMyTrip(id) { setHiddenTrips([...getHiddenTrips(), id]); }
+function unhideMyTrip(id) {
+  const h = getHiddenTrips();
+  if (h.includes(id)) setHiddenTrips(h.filter((x) => x !== id));
+}
+
+let tripListSyncing = false;
+let tripListSyncedAt = 0;
+async function syncMyTripsFromServer(force) {
+  const uid = currentUid();
+  if (!uid || tripListSyncing || isOffline()) return;
+  if (!force && Date.now() - tripListSyncedAt < 30000) return;
+  tripListSyncing = true;
+  try {
+    const q = query(collection(db, "trips"), where(new FieldPath("access", uid), "in", ["owner", "editor", "viewer"]));
+    const snap = await withTimeout(getDocs(q), 12000);
+    if (snap.metadata && snap.metadata.fromCache) return; // 只拿到本機快取就不當作伺服器結果，避免誤刪清單
+    const hidden = new Set(getHiddenTrips());
+    const local = getMyTrips();
+    const localOrder = new Map(local.map((t, i) => [t.id, i]));
+    const found = [];
+    snap.forEach((d) => {
+      const data = d.data();
+      if (data.deleted === true || data.disabled === true) return;
+      if (hidden.has(d.id)) return;
+      found.push({ id: d.id, name: data.name || "(未命名行程)" });
+    });
+    // 本機已有的維持原順序；新發現的（例如被管理員加入的）排在最前面
+    found.sort((a, b) => {
+      const ia = localOrder.has(a.id) ? localOrder.get(a.id) : -1;
+      const ib = localOrder.has(b.id) ? localOrder.get(b.id) : -1;
+      return ia - ib;
+    });
+    localStorage.setItem(LS_MY_TRIPS, JSON.stringify(found.slice(0, 100)));
+    tripListSyncedAt = Date.now();
+    if (!state.tripId) renderWelcome();
+    renderTripMenu();
+  } catch (err) {
+    console.warn("[trips] 自動偵測我的行程失敗，沿用本機清單", err);
+  } finally {
+    tripListSyncing = false;
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") syncMyTripsFromServer();
+});
+window.addEventListener("online", () => syncMyTripsFromServer(true));
 // v21p7：記住「這台裝置是透過哪一組邀請連結進到哪個行程」。
 // 以 tripId 為 key，所以不會把 A 行程的邀請帶到 B 行程；重新整理頁面也不會遺失。
 // 這只是前端記憶，真正的驗證仍由 Firestore Rules（canRequestAccess）逐次核對邀請碼與行程。
@@ -1881,6 +1941,7 @@ function renderTripMenu() {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         removeMyTrip(btn.dataset.tripid);
+        hideMyTrip(btn.dataset.tripid);
         renderTripMenu();
       });
     });
@@ -2115,121 +2176,12 @@ function copyText(text, successMsg) {
 }
 
 // ------------------------------------------------------------
-// 跨裝置同步「我的行程」清單
-// 因為沒有帳號登入，這份清單只存在單一瀏覽器裡。
-// 這個功能讓使用者把清單打包成一組短代碼／短連結，帶到另一台裝置匯入。
+// v21p17：「跨裝置同步清單」已移除，改由 syncMyTripsFromServer() 依 UID 自動偵測。
+// 舊的 #/import/CODE 連結只提示一下，然後回到首頁。
 // ------------------------------------------------------------
-function decodeSyncCode(code) {
-  return JSON.parse(decodeURIComponent(atob(code)));
-}
-
-function applyIncomingTripList(list) {
-  const existing = getMyTrips();
-  const existingIds = new Set(existing.map((t) => t.id));
-  let addedCount = 0;
-  list.forEach((t) => {
-    if (t && t.id && t.name && !existingIds.has(t.id)) {
-      existing.push({ id: t.id, name: t.name });
-      existingIds.add(t.id);
-      addedCount++;
-    }
-  });
-  localStorage.setItem(LS_MY_TRIPS, JSON.stringify(existing.slice(0, 30)));
-  toast(addedCount ? `已匯入 ${addedCount} 個行程到這台裝置` : "這台裝置的清單已經是最新的了");
+function importSyncCode() {
+  toast("跨裝置同步清單已不需要：行程會依你的身分自動出現在清單中");
   navigate("");
-}
-
-async function importSyncCode(rawCode) {
-  // 相容舊版連結：舊連結會把整份清單直接編碼在網址裡
-  try {
-    const legacy = decodeSyncCode(rawCode);
-    if (Array.isArray(legacy)) {
-      applyIncomingTripList(legacy);
-      return;
-    }
-  } catch {
-    // 不是舊格式，當作新版的 Firestore 短代碼繼續查詢
-  }
-  if (isOffline()) {
-    toast("目前離線，無法匯入同步代碼，請恢復網路後再試");
-    navigate("");
-    return;
-  }
-  renderLoading();
-  const normalizedCode = String(rawCode).trim().toUpperCase();
-  const data = await getShortlinkData(normalizedCode);
-  if (data && data.type === "sync" && normalizedCode.length === 6) {
-    toast("這是舊版 6 碼同步連結，已停止使用，請重新產生 12 碼同步連結");
-    navigate("");
-    return;
-  }
-  if (!data || data.type !== "sync" || !Array.isArray(data.list)) {
-    toast("同步代碼無效或已失效，請確認複製完整");
-    navigate("");
-    return;
-  }
-  applyIncomingTripList(data.list);
-}
-
-document.getElementById("sync-devices-btn").addEventListener("click", () => {
-  closeMenu();
-  renderSyncDevicesModal();
-});
-
-async function renderSyncDevicesModal() {
-  const trips = getMyTrips();
-  openModal("跨裝置同步清單", `<p style="color:var(--text-muted);">正在產生同步代碼...</p>`);
-  const { code, error } = await createShortlink({ type: "sync", list: trips });
-  if (!code) {
-    openModal("跨裝置同步清單", `
-      <p style="color:var(--danger);">${shortlinkErrorMessage(error)}</p>
-      <div class="form-actions"><button class="secondary-btn" id="sync-close-btn">關閉</button></div>
-    `);
-    document.getElementById("sync-close-btn").onclick = closeModal;
-    return;
-  }
-  const link = `${window.location.origin}${window.location.pathname}#/import/${code}`;
-
-  openModal("跨裝置同步清單", `
-    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
-      在這台裝置上，把下面的短連結或代碼傳給你自己（例如用 LINE「傳給自己」），在另一台裝置打開連結、或在下方貼上代碼匯入，就能把目前的 ${trips.length} 個行程一次加進那台裝置的清單。
-    </p>
-    <p style="font-size:12px;color:var(--text-muted);margin-top:-4px;">同步內容只有行程 ID 清單，不含登入憑證，也不會讓對方直接看到行程內容；但仍建議只傳給自己，不要公開貼出。</p>
-    <div class="form-row">
-      <label>同步連結</label>
-      <input type="text" id="sync-link" readonly value="${escapeHtml(link)}">
-    </div>
-    <button class="secondary-btn full-width" id="copy-sync-link-btn">📋 複製連結</button>
-
-    <div class="form-row" style="margin-top:14px;">
-      <label>同步代碼</label>
-      <input type="text" id="sync-code" readonly value="${escapeHtml(code)}" style="font-size:20px;letter-spacing:3px;text-align:center;font-weight:700;">
-    </div>
-    <button class="secondary-btn full-width" id="copy-sync-code-btn">📋 複製代碼</button>
-
-    <div style="margin:20px 0 12px;border-top:1px dashed var(--border);"></div>
-
-    <p style="font-size:13px;color:var(--text-muted);">或者，如果你手上已經有別台裝置給你的同步連結或代碼，貼在這裡匯入：</p>
-    <div class="form-row" style="display:flex;gap:8px;">
-      <input type="text" id="import-code-input" placeholder="貼上同步連結或代碼" style="flex:1;">
-      <button class="primary-btn" id="import-code-btn">匯入</button>
-    </div>
-    <div class="form-actions">
-      <button class="secondary-btn" id="sync-close-btn">關閉</button>
-    </div>
-  `);
-  document.getElementById("sync-close-btn").onclick = closeModal;
-  document.getElementById("copy-sync-link-btn").addEventListener("click", () => copyText(link, "連結已複製"));
-  document.getElementById("copy-sync-code-btn").addEventListener("click", () => copyText(code, "代碼已複製"));
-  document.getElementById("import-code-btn").addEventListener("click", () => {
-    const raw = document.getElementById("import-code-input").value.trim();
-    if (!raw) return;
-    let inputCode = raw;
-    const m = raw.match(/import\/([^/?#]+)/);
-    if (m) inputCode = decodeURIComponent(m[1]);
-    closeModal();
-    importSyncCode(inputCode);
-  });
 }
 
 // ------------------------------------------------------------
@@ -4540,4 +4492,5 @@ authReady.then(() => {
   updateSyncBadge();
   checkPending(); // 發現上次遺留、還沒上傳的變更
   route();
+  syncMyTripsFromServer(true); // v21p17：依 UID 自動偵測我的行程
 });

@@ -197,7 +197,13 @@ service cloud.firestore {
       // 一般使用者仍然不能列出所有行程；只有管理後台（admin.html，Google 登入 + admins/{uid} 存在）
       // 能列出行程主文件（名稱、成員數、建立時間等摘要），不代表能讀寫天數／景點／留言／帳務等子集合，
       // 那些仍然只開放給已綁定該行程 access 的 UID（見下面 canReadContent 與各子集合規則）。
-      allow list: if isAdmin();
+      // v21p17：一般使用者可以列出「自己的 UID 已在 access 裡」的行程（用來自動顯示我的行程）。
+      // 查詢必須帶 where('access.<我的UID>', 'in', ['owner','editor','viewer']) 才會通過，不能列出別人的行程。
+      allow list: if isAdmin()
+        || (signedIn()
+          && resource.data.access is map
+          && request.auth.uid in resource.data.access
+          && resource.data.access[request.auth.uid] in ['owner', 'editor', 'viewer']);
 
       allow update: if (
           isOwner(tripId)
