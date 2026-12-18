@@ -948,3 +948,7 @@ button:focus:not(:focus-visible) { outline: none; }
 @media (min-width: 640px) { #spot-panel-box { top: 2vh; bottom: 2vh; } }
 #spot-panel-header { padding: 8px; }
 #spot-panel-content { padding: 4px 14px 20px; }
+
+/* v21p18：未登入時隱藏選單與工具列 */
+body.logged-out #menu-toggle-btn,
+body.logged-out #header-actions { display: none; }

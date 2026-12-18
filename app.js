@@ -3,12 +3,12 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode } from "./firebase-config.js";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js";
 import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, mountPlacePicker, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p17";
+} from "./travel.js?v=21p18";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -2036,17 +2036,54 @@ function renderOfflineModal() {
 }
 document.getElementById("sync-status-btn").addEventListener("click", renderOfflineModal);
 
+// v21p18：「我的帳號」—— 顯示登入的 Google 帳號、登出；舊版匿名身份可在這裡綁定 Google。
+function googleErrorMessage(err) {
+  const code = err?.code || "";
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return null; // 使用者自己關掉，不用提示
+  if (code === "auth/popup-blocked") return "瀏覽器擋住了登入視窗，請允許此網站的彈出視窗後再試一次";
+  if (code === "auth/unauthorized-domain") return "此網域尚未加入 Firebase 的「已授權網域」，請到 Firebase Authentication 設定新增";
+  if (code === "auth/operation-not-allowed") return "Firebase 尚未啟用 Google 登入，請到 Authentication > Sign-in method 開啟";
+  if (code === "auth/network-request-failed") return "網路連線失敗，請確認網路後再試";
+  return "登入失敗：" + (err?.message || code || "未知錯誤");
+}
+
+async function runGoogleSignIn(btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const res = await googleSignIn();
+    if (res.previousUid) {
+      try { localStorage.setItem("tp_prev_anon_uid", res.previousUid); } catch { /* ignore */ }
+    }
+    location.reload(); // 保留網址 #，邀請連結不會掉
+  } catch (err) {
+    console.error(err);
+    const msg = googleErrorMessage(err);
+    if (msg) toast(msg);
+    if (btn) btn.disabled = false;
+  }
+}
+
 document.getElementById("show-uid-btn").addEventListener("click", () => {
   closeMenu();
-  const uid = currentUid();
-  if (!uid) return toast("目前尚未取得 Firebase UID");
-  openModal("目前裝置 UID", `
-    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">這是這台裝置／瀏覽器的匿名識別碼。若統籌人需要手動幫你綁定成員身份，把下面這串傳給統籌人即可。</p>
-    <p style="font-size:12px;color:var(--text-muted);">UID 只是識別碼、不是密碼，別人拿到也無法登入你的身份；但它能用來辨認你的裝置，建議只傳給統籌人，不要公開貼出（例如社群、公開群組截圖）。</p>
-    <div class="form-row"><input type="text" id="device-uid-input" readonly value="${escapeHtml(uid)}"></div>
+  const user = auth.currentUser;
+  if (!user) return toast("目前尚未登入");
+  const uid = user.uid;
+  let prevUid = null;
+  try { prevUid = localStorage.getItem("tp_prev_anon_uid"); } catch { /* ignore */ }
+  const anon = user.isAnonymous;
+  const who = anon
+    ? `<p style="font-size:13px;margin-top:0;">目前是<b>舊版匿名身份</b>（只存在這個瀏覽器）。建議綁定 Google 帳號：原本的行程與權限都會保留，之後換手機、換瀏覽器登入同一個 Google 帳號就能看到。</p>`
+    : `<p style="font-size:14px;margin-top:0;">${escapeHtml(user.displayName || "")}<br><span style="color:var(--text-muted);font-size:13px;">${escapeHtml(user.email || "")}</span></p>`;
+  openModal("我的帳號", `
+    ${who}
+    ${prevUid && !anon ? `<p style="font-size:12px;color:var(--text-muted);">這個 Google 帳號先前已在其他裝置使用過，所以已切換成該帳號。若舊的匿名身份（UID：<code style="word-break:break-all;">${escapeHtml(prevUid)}</code>）原本有行程權限，請統籌人把這個 UID 加到你的成員資料裡。</p>` : ""}
+    <details style="margin:8px 0;"><summary style="font-size:12px;color:var(--text-muted);cursor:pointer;">我的 UID（統籌人需要手動綁定時才用得到）</summary>
+      <div class="form-row" style="margin-top:6px;"><input type="text" id="device-uid-input" readonly value="${escapeHtml(uid)}"></div>
+      <button class="secondary-btn small-btn" id="uid-copy-btn">複製 UID</button>
+    </details>
     <div class="form-actions">
       <button class="secondary-btn" id="uid-close-btn">關閉</button>
-      <button class="primary-btn" id="uid-copy-btn">複製 UID</button>
+      ${anon ? `<button class="primary-btn" id="account-google-btn">綁定 Google 帳號</button>` : `<button class="danger-btn secondary-btn" id="account-signout-btn">登出</button>`}
     </div>
   `);
   document.getElementById("uid-close-btn").onclick = closeModal;
@@ -2059,7 +2096,33 @@ document.getElementById("show-uid-btn").addEventListener("click", () => {
       toast("無法自動複製，請長按或手動選取 UID");
     }
   };
+  const gbtn = document.getElementById("account-google-btn");
+  if (gbtn) gbtn.onclick = () => runGoogleSignIn(gbtn);
+  const sbtn = document.getElementById("account-signout-btn");
+  if (sbtn) sbtn.onclick = async () => {
+    const warn = sync.hasPending ? "這台裝置還有「尚未同步」的變更，登出後會永久消失。確定要登出嗎？" : "確定要登出嗎？";
+    if (!confirm(warn)) return;
+    try { await appSignOut(); } catch (err) { console.error(err); }
+    clearLocalOfflineData(); // 清掉本機離線快取（避免下一位登入者看到上一位的資料），並重新載入
+  };
 });
+
+// 未登入時顯示的畫面
+function renderLoginGate() {
+  document.body.classList.add("logged-out");
+  const root = document.getElementById("app-root");
+  const viaInvite = /^#\/s\//.test(location.hash);
+  root.innerHTML = `
+    <div class="card" style="text-align:center;padding:40px 20px;max-width:420px;margin:40px auto;">
+      <h3 style="margin-top:0;">🏖️ 旅行行程規劃工具</h3>
+      <p style="color:var(--text-muted);">${viaInvite ? "你收到了行程邀請。請先用 Google 帳號登入，再繼續加入行程。" : "請用 Google 帳號登入。同一個帳號在不同裝置都能看到自己的行程。"}</p>
+      <button class="primary-btn" id="login-google-btn" style="margin-top:12px;">使用 Google 登入</button>
+    </div>
+  `;
+  const btn = document.getElementById("login-google-btn");
+  btn.onclick = () => runGoogleSignIn(btn);
+}
+
 document.getElementById("join-trip-btn").addEventListener("click", openJoinModal);
 function openJoinModal() {
   closeMenu();
@@ -4008,7 +4071,7 @@ function renderManageMembersModal() {
   function uidPanelBodyHtml(m) {
     const uids = m.uids;
     return `
-      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">同一個人用不同裝置／瀏覽器登入時，可以把每台裝置的 UID 都加進來，讓它們共用同一位成員的權限。核准「編輯權限申請」時也會自動加進來。</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">改用 Google 登入後，同一個人在各裝置的 UID 都一樣，通常不需要手動處理。只有當同一個人換了另一個 Google 帳號（或要保留舊的匿名身份）時，才需要把另一個 UID 加進來共用權限。核准「編輯權限申請」時也會自動加進來。</div>
       ${uids.length ? uids.map((uid) => {
         const isProtectedOwnerUid = uid === state.trip.ownerUid;
         return `
@@ -4016,7 +4079,7 @@ function renderManageMembersModal() {
           <code style="flex:1;font-size:11px;word-break:break-all;">${escapeHtml(uid)}</code>
           ${isProtectedOwnerUid
             ? `<span class="status-tag" title="目前登入中的統籌人身份，無法在此移除">目前登入的統籌人</span>`
-            : `<button class="icon-btn remove-uid-btn" data-row="${m.id}" data-uid="${escapeHtml(uid)}" title="移除這台裝置">✕</button>`}
+            : `<button class="icon-btn remove-uid-btn" data-row="${m.id}" data-uid="${escapeHtml(uid)}" title="移除這個 UID">✕</button>`}
         </div>`;
       }).join("") : `<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">尚未綁定任何裝置（UID）。</div>`}
       <div style="display:flex;gap:6px;margin-top:6px;">
@@ -4487,7 +4550,9 @@ function renderManageMembersModal() {
 // ------------------------------------------------------------
 // 啟動
 // ------------------------------------------------------------
-authReady.then(() => {
+authReady.then((user) => {
+  if (!user) { renderLoginGate(); return; } // v21p18：未登入 → 顯示 Google 登入畫面
+  if (user.isAnonymous) setTimeout(() => toast("建議到「☰ › 我的帳號」綁定 Google 帳號，換裝置也能看到行程"), 1500);
   if (sync.manualOffline) disableNetwork(db).catch(() => {}); // 上次開著離線模式，這次也維持
   updateSyncBadge();
   checkPending(); // 發現上次遺留、還沒上傳的變更

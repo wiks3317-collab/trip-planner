@@ -13,7 +13,11 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import {
   getAuth,
-  signInAnonymously,
+  GoogleAuthProvider,
+  signInWithPopup,
+  linkWithPopup,
+  signInWithCredential,
+  signOut,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 
@@ -46,8 +50,12 @@ try {
 }
 const auth = getAuth(app);
 
-// 匿名登入：讓每個瀏覽器有一個穩定的 uid，純技術用途，
-// 使用者完全不會看到登入畫面，也不需要輸入帳密。
+// v21p18：改用 Google 帳號登入（取代匿名登入）。
+// 同一個 Google 帳號在任何裝置登入，Firebase 都會給同一個 UID，所以不必再手動抓／綁定裝置 UID。
+//
+// authReady：Firebase 還原完登入狀態後 resolve。
+//   - 已登入（Google，或舊版遺留的匿名身份）→ resolve(user)
+//   - 尚未登入 → resolve(null)，由 app.js 顯示「用 Google 登入」畫面
 let authReadyResolve;
 let authReadySettled = false;
 export const authReady = new Promise((res) => (authReadyResolve = (value) => {
@@ -56,30 +64,50 @@ export const authReady = new Promise((res) => (authReadyResolve = (value) => {
   res(value);
 }));
 
-// 注意：全新瀏覽器（例如無痕視窗）第一次載入時，onAuthStateChanged 會先回傳 user = null，
-// 這時匿名登入還沒完成。如果此時就讓網站開始讀取資料，Firestore 會因為「未登入」而拒絕，
-// 造成邀請連結被誤判為失效。所以只有在真的拿到 user 之後，才算 authReady。
 onAuthStateChanged(auth, (user) => {
-  if (user) authReadyResolve(user);
+  clearTimeout(authTimeout);
+  authReadyResolve(user || null);
 });
 
 const authTimeout = setTimeout(() => {
   if (!authReadySettled) {
-    console.error("匿名登入逾時：8 秒內沒有完成 Firebase Authentication 初始化");
+    console.error("登入狀態逾時：8 秒內沒有完成 Firebase Authentication 初始化");
     authReadyResolve(null);
   }
 }, 8000);
 
-signInAnonymously(auth)
-  .then((cred) => {
-    clearTimeout(authTimeout);
-    authReadyResolve(cred.user);
-  })
-  .catch((err) => {
-    clearTimeout(authTimeout);
-    console.error("匿名登入失敗", err);
-    authReadyResolve(null);
-  });
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+
+// Google 登入。
+//  - 目前是「舊版匿名身份」：用 linkWithPopup 把 Google 帳號綁到同一個 UID 上，
+//    原本的行程、成員權限完全不變（升級，不是換人）。
+//  - 若這個 Google 帳號之前已經在別台裝置登入過（綁過別的 UID），就改成登入那個既有帳號，
+//    並回傳 previousUid（舊匿名 UID），讓畫面提示使用者。
+export async function googleSignIn() {
+  const cur = auth.currentUser;
+  if (cur && cur.isAnonymous) {
+    try {
+      const r = await linkWithPopup(cur, googleProvider);
+      return { user: r.user, linked: true, previousUid: null };
+    } catch (err) {
+      if (err.code === "auth/credential-already-in-use" || err.code === "auth/email-already-in-use") {
+        const cred = GoogleAuthProvider.credentialFromError(err);
+        if (!cred) throw err;
+        const previousUid = cur.uid;
+        const r = await signInWithCredential(auth, cred);
+        return { user: r.user, linked: false, previousUid };
+      }
+      throw err;
+    }
+  }
+  const r = await signInWithPopup(auth, googleProvider);
+  return { user: r.user, linked: false, previousUid: null };
+}
+
+export async function appSignOut() {
+  await signOut(auth);
+}
 
 window.__FIREBASE__ = { app, db, auth, offlineCacheMode };
 export { app, db, auth, offlineCacheMode };
