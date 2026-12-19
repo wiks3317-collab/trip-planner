@@ -960,3 +960,10 @@ body.logged-out #header-actions { display: none; }
 @media(max-width:700px){.welcome-hero{padding:22px 18px}.welcome-hero-art{font-size:54px;padding:0}.dashboard-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dashboard-stat{padding:12px}.dashboard-stat:last-child{grid-column:1/-1}.trip-dashboard-grid{grid-template-columns:1fr}.trip-dashboard-card{min-height:112px}.welcome-actions>*{flex:1 1 100%}}
 @media(max-width:420px){.welcome-hero-art{display:none}.dashboard-section-head h3{font-size:19px}.expense-summary-grid{grid-template-columns:1fr 1fr}.expense-summary-item{padding:12px}}
 @media(hover:none){.trip-dashboard-card:hover{transform:none;box-shadow:none}}
+
+
+/* v21p23：側邊選單的行程總覽快捷入口 */
+.menu-home-btn{display:flex;align-items:center;gap:10px;width:calc(100% - 20px);min-height:44px;margin:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:color-mix(in srgb,var(--primary) 8%,var(--card-bg));color:var(--text);font:inherit;font-weight:600;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.menu-home-btn:hover{background:color-mix(in srgb,var(--primary) 14%,var(--card-bg));border-color:var(--primary)}
+.menu-home-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 65%,transparent);outline-offset:2px}
+.menu-home-btn span{flex:1}

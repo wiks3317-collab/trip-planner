@@ -8,7 +8,7 @@ import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, mountPlacePicker, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p22";
+} from "./travel.js?v=21p23";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -1915,6 +1915,10 @@ document.getElementById("menu-toggle-btn").addEventListener("click", () => {
   document.getElementById("trip-menu").classList.remove("hidden");
 });
 document.getElementById("menu-close-btn").addEventListener("click", closeMenu);
+document.getElementById("menu-home-btn").addEventListener("click", () => {
+  closeMenu();
+  navigate(""); // 回到旅行工作台／行程總覽，不登出、不清除目前行程資料
+});
 document.getElementById("menu-overlay").addEventListener("click", closeMenu);
 function closeMenu() {
   document.getElementById("menu-overlay").classList.add("hidden");

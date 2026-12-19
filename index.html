@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
-<!-- v21p22：CSP 縱深防禦。若日後新增外部資源被擋，請看瀏覽器主控台的 CSP 錯誤並在此放行；緊急時可整行移除。 -->
+<!-- v21p23：CSP 縱深防禦。若日後新增外部資源被擋，請看瀏覽器主控台的 CSP 錯誤並在此放行；緊急時可整行移除。 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://cdn.jsdelivr.net https://*.currency-api.pages.dev https://www.google.com; frame-src https://www.google.com https://recaptcha.google.com https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <!-- v21p6：離線支援（PWA）。manifest 讓手機可「加到主畫面」；sw.js 讓網站本身在斷網時也能打開。 -->
@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script src="theme-init.js?v=21p22"></script>
+<script src="theme-init.js?v=21p23"></script>
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -43,11 +43,12 @@
 
   <!-- 左側行程選單（抽屜） -->
   <div id="menu-overlay" class="hidden"></div>
-  <aside id="trip-menu" class="hidden">
+  <aside id="trip-menu" class="hidden" aria-label="行程選單">
     <div class="menu-header">
       <h3>我的行程</h3>
-      <button id="menu-close-btn" class="icon-btn">✕</button>
+      <button id="menu-close-btn" class="icon-btn" type="button" aria-label="關閉選單">✕</button>
     </div>
+    <button id="menu-home-btn" class="menu-home-btn" type="button" aria-label="返回行程總覽">⌂ <span>行程總覽</span></button>
     <ul id="trip-list"></ul>
     <button id="new-trip-btn" class="primary-btn full-width">＋ 建立新行程</button>
     <div class="menu-footer">
@@ -85,6 +86,6 @@
   <!-- Toast 提示 -->
   <div id="toast-container"></div>
 
-  <script src="boot.js?v=21p22"></script>
+  <script src="boot.js?v=21p23"></script>
 </body>
 </html>
