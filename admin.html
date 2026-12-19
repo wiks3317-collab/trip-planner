@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
-<!-- v21p24：CSP 縱深防禦。若日後新增外部資源被擋，請看瀏覽器主控台的 CSP 錯誤並在此放行；緊急時可整行移除。 -->
+<!-- v21p30：CSP 縱深防禦。若日後新增外部資源被擋，請看瀏覽器主控台的 CSP 錯誤並在此放行；緊急時可整行移除。 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://cdn.jsdelivr.net https://*.currency-api.pages.dev https://www.google.com; frame-src https://www.google.com https://recaptcha.google.com https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script src="theme-init.js?v=21p24"></script>
+<script src="theme-init.js?v=21p35"></script>
 <link rel="stylesheet" href="style.css" />
 <style>
   /* 只給 admin.html 用的版面樣式，不會影響 style.css 原本給一般頁面用的規則 */
@@ -87,7 +87,7 @@
   code { font-family: monospace; }
   .hidden { display: none !important; }
 
-  /* v21p24：主題——表單欄位跟著主題變色；右下角 🎨 外觀按鈕與面板 */
+  /* v21p30：主題——表單欄位跟著主題變色；右下角 🎨 外觀按鈕與面板 */
   #admin-root input, #admin-root select, #admin-root textarea { background: var(--card-bg); color: var(--text); }
   #admin-theme-btn {
     position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 44px; height: 44px; border-radius: 50%;
@@ -138,7 +138,7 @@
     #admin-filter { flex: 1 1 100% !important; }
   }
 
-  /* v21p24：北歐簡約風（與主網頁、stock.html 一致） */
+  /* v21p30：北歐簡約風（與主網頁、stock.html 一致） */
   .admin-card h1 { font-weight: 600; letter-spacing: -0.01em; }
   .admin-table th { color: var(--text-muted); font-weight: 500; font-size: 12px; }
   .admin-table tbody tr:hover td { background: color-mix(in srgb, var(--text) 3%, transparent); }
@@ -146,7 +146,7 @@
   #admin-theme-panel { border-radius: var(--radius-md, 10px); box-shadow: 0 8px 32px rgba(0,0,0,0.14); }
   .admin-card button:focus-visible, .admin-card a:focus-visible, #admin-theme-btn:focus-visible { outline: 2px solid var(--primary, #3d6079); outline-offset: 2px; }
 
-  /* v21p24：緊湊版面（減少四周留白，內容欄加寬；只改間距不改配色） */
+  /* v21p30：緊湊版面（減少四周留白，內容欄加寬；只改間距不改配色） */
   body { padding: 12px 10px; }
   #admin-root { max-width: 1200px; }
   .admin-card { padding: 16px 18px; }
@@ -164,7 +164,7 @@
     body { padding: 8px 6px; }
     .admin-card { padding: 12px 10px; }
   }
-  /* v21p24：修正版面 —— 桌面版「操作」欄的 td 不能是 flex（會脫離表格），以及網址欄太寬把其他欄位擠成一個字一行 */
+  /* v21p30：修正版面 —— 桌面版「操作」欄的 td 不能是 flex（會脫離表格），以及網址欄太寬把其他欄位擠成一個字一行 */
   @media (min-width: 681px) {
     .admin-table td.admin-row-actions { display: table-cell; }
     .admin-table td.admin-row-actions > * { margin: 0 10px 4px 0; }
@@ -176,7 +176,7 @@
 </head>
 <body>
   <div id="admin-root"></div>
-  <script src="admin-theme.js?v=21p24"></script>
-  <script src="admin-boot.js?v=21p24"></script>
+  <script src="admin-theme.js?v=21p35"></script>
+  <script src="admin-boot.js?v=21p35"></script>
 </body>
 </html>

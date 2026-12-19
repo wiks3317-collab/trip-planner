@@ -5,7 +5,8 @@
 // 例如 escapeHtml／renderBlockView，避免兩邊互相依賴）。
 // ============================================================
 
-import { db, auth, adminSignIn, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p23";
+import { db, auth, adminSignIn, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p35";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p35";
 import {
   collection, doc, getDoc, getDocs, updateDoc, query, orderBy, serverTimestamp, writeBatch, runTransaction, limit, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
@@ -22,15 +23,6 @@ let detailCtx = null;
 // ------------------------------------------------------------
 // 小工具（獨立複製一份，不依賴 app.js）
 // ------------------------------------------------------------
-function escapeHtml(str) {
-  if (str === null || str === undefined) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
 
 function fmtDate(ts) {
   try {
@@ -62,7 +54,8 @@ function renderBlockView(block) {
     return `<div class="admin-block-text">${escapeHtml(block.content)}</div>`;
   }
   if (block.type === "image") {
-    return `<figure class="admin-block-image"><img src="${escapeHtml(block.url)}" alt="${escapeHtml(block.caption || "")}" loading="lazy">${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ""}</figure>`;
+    const imageUrl = safeMediaUrl(block.url);
+    return imageUrl ? `<figure class="admin-block-image"><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(block.caption || "")}" loading="lazy" referrerpolicy="no-referrer">${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ""}</figure>` : `<div class="admin-muted">圖片網址無效或格式不支援</div>`;
   }
   if (block.type === "table") {
     const rows = block.rows || [];
@@ -555,7 +548,7 @@ function wishesHtml(wishes, dayId, spotId) {
     <div class="admin-wish">
       <div class="admin-wish-meta">${escapeHtml(w.authorName || "匿名旅伴")}　${fmtDate(w.createdAt)}</div>
       ${w.text ? `<div>${escapeHtml(w.text)}</div>` : ""}
-      ${w.imageUrl ? `<img src="${escapeHtml(w.imageUrl)}" loading="lazy" style="max-width:160px;border-radius:6px;margin-top:4px;">` : ""}
+      ${safeMediaUrl(w.imageUrl) ? `<img src="${escapeHtml(safeMediaUrl(w.imageUrl))}" loading="lazy" referrerpolicy="no-referrer" style="max-width:160px;border-radius:6px;margin-top:4px;">` : ""}
       ${adminCanEdit ? btn("wish-del", "刪除留言", { day: dayId, spot: spotId, wish: w.id }, true) : ""}
     </div>
   `).join("");

@@ -4,11 +4,19 @@
 // ============================================================
 
 import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, cssImageUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p35";
+import { CURRENCY_OPTIONS, currencyLabel, fetchExchangeRate } from "./currency.js?v=21p35";
+import { computeSettlement } from "./expense-settlement.js?v=21p35";
+import { createExpenseStore } from "./expense-store.js?v=21p35";
+import { createItineraryStore } from "./itinerary-store.js?v=21p35";
+import { createWishStore } from "./wish-store.js?v=21p35";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p35";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p35";
 import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, mountPlacePicker, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p24";
+} from "./travel.js?v=21p35";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -285,25 +293,16 @@ async function clearLocalOfflineData() {
 // ------------------------------------------------------------
 // 小工具
 // ------------------------------------------------------------
-function escapeHtml(str) {
-  if (str === null || str === undefined) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
 
 // 產生 Google 地圖連結：
 // - normalizeMapLink：把使用者貼的「Google地圖連結」欄位轉成可用的網址（沒帶 https:// 也會自動補上）
 // - mapSearchLink：把「地址／地點」關鍵字組成 Google 地圖搜尋連結
 // - resolveMapHref：連結優先，沒有連結才退回用地址／地點搜尋，再沒有才用最後的 fallback 文字搜尋
 function normalizeMapLink(url) {
-  const raw = (url || "").trim();
+  const raw = String(url || "").trim();
   if (!raw) return null;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  return `https://${raw}`;
+  const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return safeHttpUrl(candidate) || null;
 }
 function mapSearchLink(query) {
   const raw = (query || "").trim();
@@ -338,33 +337,7 @@ function fmtMoney(cents) {
   return v.toLocaleString("zh-Hant-TW", { maximumFractionDigits: 0 });
 }
 
-// ------------------------------------------------------------
-// 幣別
-// ------------------------------------------------------------
-const CURRENCY_OPTIONS = [
-  { code: "TWD", label: "新台幣" },
-  { code: "JPY", label: "日圓" },
-  { code: "USD", label: "美金" },
-  { code: "EUR", label: "歐元" },
-  { code: "KRW", label: "韓元" },
-  { code: "CNY", label: "人民幣" },
-  { code: "HKD", label: "港幣" },
-  { code: "THB", label: "泰銖" },
-  { code: "GBP", label: "英鎊" },
-  { code: "AUD", label: "澳幣" },
-  { code: "SGD", label: "新加坡幣" },
-  { code: "MYR", label: "馬來西亞幣" },
-  { code: "PHP", label: "菲律賓披索" },
-  { code: "VND", label: "越南盾" },
-  { code: "IDR", label: "印尼盾" },
-  { code: "MOP", label: "澳門幣" },
-  { code: "CAD", label: "加拿大幣" },
-  { code: "CHF", label: "瑞士法郎" },
-];
-function currencyLabel(code) {
-  const c = CURRENCY_OPTIONS.find((x) => x.code === code);
-  return c ? `${c.code} ${c.label}` : code;
-}
+// 幣別清單與外部匯率查詢移至 currency.js，畫面狀態相關函式留在本檔。
 function tripCurrencies() {
   const list = state.trip && state.trip.currencies;
   return list && list.length ? list : ["TWD"];
@@ -372,33 +345,6 @@ function tripCurrencies() {
 function fmtCurrencyAmt(cents, currency) {
   const v = fmtMoney(cents);
   return currency === "TWD" ? `NT$${v}` : `${currency} $${v}`;
-}
-
-// 用 fawazahmed0/currency-api（免費、無需金鑰、支援歷史日期）查詢某天的匯率
-// 回傳：1 單位 fromCurrency 兌換成多少 TWD；查不到則回傳 null
-async function fetchExchangeRate(dateStr, fromCurrency) {
-  if (fromCurrency === "TWD") return 1;
-  const from = fromCurrency.toLowerCase();
-  const dateSeg = dateStr || "latest";
-  const urls = [
-    `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${dateSeg}/v1/currencies/${from}.json`,
-    `https://${dateSeg}.currency-api.pages.dev/v1/currencies/${from}.json`,
-  ];
-  for (const url of urls) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 6000);
-      const res = await fetch(url, { signal: controller.signal });
-      clearTimeout(timer);
-      if (!res.ok) continue;
-      const data = await res.json();
-      const rate = data[from] && data[from].twd;
-      if (typeof rate === "number") return rate;
-    } catch {
-      // 試下一個備援網址
-    }
-  }
-  return null;
 }
 
 function fmtDateTime(ts) {
@@ -665,7 +611,8 @@ function applyTripBackground(url, dim) {
   const layer = document.getElementById("bg-image-layer");
   if (url) {
     const d = Math.min(Math.max(dim ?? 30, 0), 85) / 100;
-    layer.style.backgroundImage = `linear-gradient(rgba(0,0,0,${d}), rgba(0,0,0,${d})), url("${url.replace(/"/g, '\\"')}")`;
+    const image = cssImageUrl(url);
+    layer.style.backgroundImage = image === "none" ? "" : `linear-gradient(rgba(0,0,0,${d}), rgba(0,0,0,${d})), ${image}`;
     document.body.classList.add("has-bg-image");
   } else {
     layer.style.backgroundImage = "";
@@ -689,18 +636,11 @@ const state = {
   tripSection: "itinerary", // 'itinerary' | 'expenses'
   openedViaInvite: false, // 是否由邀請連結進入
   inviteCode: null, // 透過哪一組邀請連結代碼進入（用來計算該連結的使用次數）
-  unsub: {},             // active onSnapshot unsubscribe fns, keyed
 };
 
-function clearUnsub(key) {
-  if (state.unsub[key]) {
-    state.unsub[key]();
-    delete state.unsub[key];
-  }
-}
-function clearAllUnsub() {
-  Object.keys(state.unsub).forEach(clearUnsub);
-}
+const listenerRegistry = createListenerRegistry(onSnapshot);
+function clearUnsub(key) { listenerRegistry.clear(key); }
+function clearAllUnsub() { listenerRegistry.clearAll(); }
 
 function myMember() {
   if (!state.trip || !currentUid()) return null;
@@ -788,11 +728,11 @@ function parseHash() {
   const parts = h.split("/").filter(Boolean);
   const result = {};
   if (parts[0] === "import" && parts[1]) {
-    result.importCode = decodeURIComponent(parts[1]);
+    result.importCode = safeDecodeURIComponent(parts[1]);
     return result;
   }
   if (parts[0] === "s" && parts[1]) {
-    result.shortCode = decodeURIComponent(parts[1]);
+    result.shortCode = safeDecodeURIComponent(parts[1]);
     return result;
   }
   if (parts[0] === "trip" && parts[1]) {
@@ -904,7 +844,7 @@ async function route() {
 
 
 function ensureContentSubscriptions() {
-  if (!state.unsub.days) subscribeDays();
+  if (!listenerRegistry.has("days")) subscribeDays();
 }
 function stopContentSubscriptions() {
   ["days", "spots", "spot", "wishes", "expenses"].forEach(clearUnsub);
@@ -997,7 +937,7 @@ async function loadTrip(tripId) {
   // 只有 metadata 變動、內容沒變時，不重新渲染畫面。
   const tripSig = (o) => { try { return JSON.stringify(o); } catch { return String(Math.random()); } };
   let lastTripSig = tripSig(snap.data(SNAP_OPTS));
-  state.unsub.trip = onSnapshot(tripRef, { includeMetadataChanges: true }, (s) => {
+  listenerRegistry.subscribe("trip", tripRef, (s) => {
     if (state.tripId !== tripId || loadSequence !== tripLoadSequence) return;
     noteServerState(s.metadata.fromCache);
     if (!s.exists()) return;
@@ -1020,7 +960,7 @@ async function loadTrip(tripId) {
       return;
     }
     console.error("[trip] 行程即時同步中斷", err);
-  });
+  }, { includeMetadataChanges: true });
   // 天數等內容的訂閱改由 route() 依「是否已綁定成員身份」決定
 }
 
@@ -1245,7 +1185,13 @@ async function refreshFxRate(currency) {
 }
 
 async function updateTripBackground(url, dim) {
-  await updateDoc(doc(db, "trips", state.tripId), { backgroundImageUrl: url || "", backgroundDim: dim });
+  const safeUrl = url ? safeMediaUrl(url) : "";
+  if (url && !safeUrl) {
+    toast("圖片網址格式不支援，請使用 http／https 網址或 PNG、JPG、GIF、WebP、AVIF 圖片 Data URL");
+    return false;
+  }
+  await updateDoc(doc(db, "trips", state.tripId), { backgroundImageUrl: safeUrl, backgroundDim: dim });
+  return true;
 }
 
 async function renameTrip(name) {
@@ -1259,7 +1205,7 @@ function subscribeDays() {
   clearUnsub("days");
   const tripId = state.tripId;
   const q = query(collection(db, "trips", tripId, "days"), orderBy("order", "asc"));
-  state.unsub.days = onSnapshot(q, (snap) => {
+  listenerRegistry.subscribe("days", q, (snap) => {
     if (state.tripId !== tripId) return;
     state.days = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
     if ((!state.currentDayId || !state.days.find((d) => d.id === state.currentDayId)) && state.days.length) {
@@ -1272,6 +1218,9 @@ function subscribeDays() {
       // 天數列表變動也可能影響麵包屑，重繪 spot 頁
       renderSpotPage();
     }
+  }, (err) => {
+    console.error("[days] 天數同步失敗", err);
+    toast("天數同步中斷，請確認網路或重新整理");
   });
 }
 
@@ -1290,81 +1239,50 @@ function selectDay(dayId) {
   navigate(`#/trip/${state.tripId}/day/${dayId}`);
 }
 
+const itineraryStore = createItineraryStore({
+  db, collection, doc, getDocs, addDoc, updateDoc, writeBatch, serverTimestamp,
+  placeToFields, spotToPlace,
+});
+
 async function createDay(title, date) {
-  const order = state.days.length;
-  const ref = await addDoc(collection(db, "trips", state.tripId, "days"), {
-    title, date: date || "", order, blocks: [], createdAt: serverTimestamp(),
-  });
-  state.currentDayId = ref.id;
-  return ref.id;
+  const id = await itineraryStore.createDay(state.tripId, title, date, state.days.length);
+  state.currentDayId = id;
+  return id;
 }
-async function updateDayMeta(dayId, data) {
-  await updateDoc(doc(db, "trips", state.tripId, "days", dayId), data);
+function updateDayMeta(dayId, data) {
+  return itineraryStore.updateDayMeta(state.tripId, dayId, data);
 }
-async function updateDayBlocks(dayId, blocks) {
-  await updateDoc(doc(db, "trips", state.tripId, "days", dayId), { blocks });
+function updateDayBlocks(dayId, blocks) {
+  return itineraryStore.updateDayBlocks(state.tripId, dayId, blocks);
 }
-async function deleteDay(dayId) {
-  // 連同底下景點一起刪除
-  const spotsSnap = await getDocs(collection(db, "trips", state.tripId, "days", dayId, "spots"));
-  const batch = writeBatch(db);
-  spotsSnap.docs.forEach((d) => batch.delete(d.ref));
-  batch.delete(doc(db, "trips", state.tripId, "days", dayId));
-  await batch.commit();
+function deleteDay(dayId) {
+  return itineraryStore.deleteDay(state.tripId, dayId);
 }
-async function moveDay(idx, delta) {
-  const arr = state.days;
-  const j = idx + delta;
-  if (j < 0 || j >= arr.length) return;
-  const a = arr[idx], b = arr[j];
-  const batch = writeBatch(db);
-  batch.update(doc(db, "trips", state.tripId, "days", a.id), { order: b.order });
-  batch.update(doc(db, "trips", state.tripId, "days", b.id), { order: a.order });
-  await batch.commit();
+function moveDay(idx, delta) {
+  return itineraryStore.moveDay(state.tripId, state.days, idx, delta);
 }
 
-// ------------------------------------------------------------
-// Firestore：景點 / 時段（spots）
-// ------------------------------------------------------------
 function subscribeSpots(dayId) {
   clearUnsub("spots");
   const tripId = state.tripId;
   const q = query(collection(db, "trips", tripId, "days", dayId, "spots"), orderBy("order", "asc"));
-  state.unsub.spots = onSnapshot(q, (snap) => {
+  listenerRegistry.subscribe("spots", q, (snap) => {
     if (state.tripId !== tripId || state.currentDayId !== dayId) return;
     state.spots = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
     if (state.tripSection === "itinerary" && !state.currentSpotId) {
       renderTripHome();
     }
+  }, (err) => {
+    console.error("[spots] 景點同步失敗", err);
+    toast("景點同步中斷，請確認網路或重新整理");
   });
 }
 
 async function createSpot(dayId, title, time, place) {
-  const order = state.spots.length;
-  const ref = await addDoc(collection(db, "trips", state.tripId, "days", dayId, "spots"), {
-    title, time: time || "", order, blocks: [], mapUrl: null, createdAt: serverTimestamp(),
-    ...placeToFields(place),
-  });
-  return ref.id;
+  return itineraryStore.createSpot(state.tripId, dayId, title, time, place, state.spots.length);
 }
 
-// ------------------------------------------------------------
-// v21p13：景點的「地點」欄位（座標，用來計算交通時間）
-// placeId / lat / lng / placeName / placeAddress / placeSource（picked＝手動選的、auto＝自動比對、url＝取自地圖連結）
-// ------------------------------------------------------------
-function placeToFields(p) {
-  if (!p || typeof p.lat !== "number" || typeof p.lng !== "number") {
-    return { placeId: null, lat: null, lng: null, placeName: null, placeAddress: null, placeSource: null };
-  }
-  return {
-    placeId: p.placeId || null, lat: p.lat, lng: p.lng,
-    placeName: p.name || null, placeAddress: p.address || null, placeSource: p.source || "picked",
-  };
-}
-function spotToPlace(spot) {
-  if (!spot || typeof spot.lat !== "number" || typeof spot.lng !== "number") return null;
-  return { placeId: spot.placeId || null, lat: spot.lat, lng: spot.lng, name: spot.placeName || "", address: spot.placeAddress || "", source: spot.placeSource || "picked" };
-}
+// 景點座標與地點欄位轉換已移至 place-utils.js。
 // 「在 Google 地圖上查看」的網址：優先用選定的地點；沒有的話退回舊的地圖連結，再退回用景點名稱搜尋
 function spotMapViewHref(spot) {
   if (spot && typeof spot.lat === "number" && typeof spot.lng === "number") {
@@ -1374,74 +1292,29 @@ function spotMapViewHref(spot) {
   }
   return resolveMapHref(spot && spot.mapUrl, null, spot && spot.title);
 }
-// 搜尋偏好中心：本日已有座標的景點的平均位置（讓「淺草寺」優先找到附近的，而不是同名的別處）
+// 搜尋偏好中心：本日已有座標的景點的平均位置。
 function placeBias() {
   const pts = state.spots.map(endpointFor).filter((e) => e && e.lat != null);
   if (!pts.length) return null;
   return { lat: pts.reduce((a, e) => a + e.lat, 0) / pts.length, lng: pts.reduce((a, e) => a + e.lng, 0) / pts.length };
 }
-async function updateSpotMeta(dayId, spotId, data) {
-  await updateDoc(doc(db, "trips", state.tripId, "days", dayId, "spots", spotId), data);
+function updateSpotMeta(dayId, spotId, data) {
+  return itineraryStore.updateSpotMeta(state.tripId, dayId, spotId, data);
 }
-async function updateSpotBlocks(dayId, spotId, blocks) {
-  await updateDoc(doc(db, "trips", state.tripId, "days", dayId, "spots", spotId), { blocks });
+function updateSpotBlocks(dayId, spotId, blocks) {
+  return itineraryStore.updateSpotBlocks(state.tripId, dayId, spotId, blocks);
 }
-async function deleteSpot(dayId, spotId) {
-  const wishesSnap = await getDocs(collection(db, "trips", state.tripId, "days", dayId, "spots", spotId, "wishes"));
-  const batch = writeBatch(db);
-  wishesSnap.docs.forEach((d) => batch.delete(d.ref));
-  batch.delete(doc(db, "trips", state.tripId, "days", dayId, "spots", spotId));
-  await batch.commit();
+function deleteSpot(dayId, spotId) {
+  return itineraryStore.deleteSpot(state.tripId, dayId, spotId);
 }
-// 把一個景點複製到（同一個或另一個）天數；只複製名稱／時間／內容區塊／地圖設定，
-// 不會複製許願池留言（因為那是大家在原景點下的留言，複製過去容易造成混淆）。
-async function copySpotToDay(spot, targetDayId) {
-  const targetSpotsSnap = await getDocs(collection(db, "trips", state.tripId, "days", targetDayId, "spots"));
-  const order = targetSpotsSnap.size;
-  await addDoc(collection(db, "trips", state.tripId, "days", targetDayId, "spots"), {
-    title: spot.title,
-    time: spot.time || "",
-    blocks: spot.blocks || [],
-    mapUrl: spot.mapUrl || null,
-    ...placeToFields(spotToPlace(spot)),
-    order,
-    createdAt: serverTimestamp(),
-  });
+function copySpotToDay(spot, targetDayId) {
+  return itineraryStore.copySpotToDay(state.tripId, spot, targetDayId);
 }
-// 把一個景點搬移到另一個天數：在目標天數建立一份一模一樣的景點（含許願池留言），
-// 再把原本天數底下的這個景點刪除，等於是「搬過去」而不是複製。
-async function moveSpotToDay(sourceDayId, spot, targetDayId) {
-  const targetSpotsSnap = await getDocs(collection(db, "trips", state.tripId, "days", targetDayId, "spots"));
-  const order = targetSpotsSnap.size;
-  const newSpotRef = doc(collection(db, "trips", state.tripId, "days", targetDayId, "spots"));
-  const wishesSnap = await getDocs(collection(db, "trips", state.tripId, "days", sourceDayId, "spots", spot.id, "wishes"));
-  const batch = writeBatch(db);
-  batch.set(newSpotRef, {
-    title: spot.title,
-    time: spot.time || "",
-    blocks: spot.blocks || [],
-    mapUrl: spot.mapUrl || null,
-    ...placeToFields(spotToPlace(spot)),
-    order,
-    createdAt: serverTimestamp(),
-  });
-  wishesSnap.docs.forEach((d) => {
-    const newWishRef = doc(collection(db, "trips", state.tripId, "days", targetDayId, "spots", newSpotRef.id, "wishes"));
-    batch.set(newWishRef, d.data());
-    batch.delete(d.ref);
-  });
-  batch.delete(doc(db, "trips", state.tripId, "days", sourceDayId, "spots", spot.id));
-  await batch.commit();
+function moveSpotToDay(sourceDayId, spot, targetDayId) {
+  return itineraryStore.moveSpotToDay(state.tripId, sourceDayId, spot, targetDayId);
 }
-async function moveSpot(dayId, idx, delta) {
-  const arr = state.spots;
-  const j = idx + delta;
-  if (j < 0 || j >= arr.length) return;
-  const a = arr[idx], b = arr[j];
-  const batch = writeBatch(db);
-  batch.update(doc(db, "trips", state.tripId, "days", dayId, "spots", a.id), { order: b.order });
-  batch.update(doc(db, "trips", state.tripId, "days", dayId, "spots", b.id), { order: a.order });
-  await batch.commit();
+function moveSpot(dayId, idx, delta) {
+  return itineraryStore.moveSpot(state.tripId, dayId, state.spots, idx, delta);
 }
 
 function subscribeSpot(dayId, spotId) {
@@ -1449,7 +1322,7 @@ function subscribeSpot(dayId, spotId) {
   clearUnsub("wishes");
   const tripId = state.tripId;
   const spotRef = doc(db, "trips", tripId, "days", dayId, "spots", spotId);
-  state.unsub.spot = onSnapshot(spotRef, (s) => {
+  listenerRegistry.subscribe("spot", spotRef, (s) => {
     if (state.tripId !== tripId || state.currentDayId !== dayId || state.currentSpotId !== spotId) return;
     if (!s.exists()) {
       toast("這個景點已被刪除");
@@ -1458,33 +1331,31 @@ function subscribeSpot(dayId, spotId) {
     }
     state.currentSpot = { id: s.id, ...s.data(SNAP_OPTS) };
     renderSpotPage();
+  }, (err) => {
+    console.error("[spot] 景點詳細資料同步失敗", err);
+    toast("景點資料同步中斷");
   });
   const wq = query(collection(db, "trips", tripId, "days", dayId, "spots", spotId, "wishes"), orderBy("createdAt", "desc"));
-  state.unsub.wishes = onSnapshot(wq, (snap) => {
+  listenerRegistry.subscribe("wishes", wq, (snap) => {
     if (state.tripId !== tripId || state.currentDayId !== dayId || state.currentSpotId !== spotId) return;
     state.wishes = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
     renderSpotPage();
+  }, (err) => {
+    console.error("[wishes] 許願池同步失敗", err);
+    toast("許願池留言同步中斷");
   });
 }
 
+const wishStore = createWishStore({ db, collection, doc, addDoc, updateDoc, deleteDoc, serverTimestamp });
 async function addWish(dayId, spotId, text, imageUrl, mapUrl, mapAddress) {
   const m = myMember();
-  await addDoc(collection(db, "trips", state.tripId, "days", dayId, "spots", spotId, "wishes"), {
-    text: text || "",
-    imageUrl: imageUrl || null,
-    mapUrl: mapUrl || null,
-    mapAddress: mapAddress || null,
-    authorId: m ? m.id : null,
-    authorUid: currentUid(), // 供 Firestore Rules 驗證「只能修改／刪除自己的留言」
-    authorName: m ? m.name : "匿名旅伴",
-    createdAt: serverTimestamp(),
-  });
+  return wishStore.create(state.tripId, dayId, spotId, { text, imageUrl, mapUrl, mapAddress }, { member: m, uid: currentUid() });
 }
-async function updateWish(dayId, spotId, wishId, data) {
-  await updateDoc(doc(db, "trips", state.tripId, "days", dayId, "spots", spotId, "wishes", wishId), data);
+function updateWish(dayId, spotId, wishId, data) {
+  return wishStore.update(state.tripId, dayId, spotId, wishId, data);
 }
-async function deleteWish(dayId, spotId, wishId) {
-  await deleteDoc(doc(db, "trips", state.tripId, "days", dayId, "spots", spotId, "wishes", wishId));
+function deleteWish(dayId, spotId, wishId) {
+  return wishStore.remove(state.tripId, dayId, spotId, wishId);
 }
 
 // ------------------------------------------------------------
@@ -1494,10 +1365,13 @@ function subscribeExpenses() {
   clearUnsub("expenses");
   const tripId = state.tripId;
   const q = query(collection(db, "trips", tripId, "expenses"), orderBy("date", "asc"));
-  state.unsub.expenses = onSnapshot(q, (snap) => {
+  listenerRegistry.subscribe("expenses", q, (snap) => {
     if (state.tripId !== tripId) return;
     state.expenses = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
     if (state.tripSection === "expenses") renderExpensesPage();
+  }, (err) => {
+    console.error("[expenses] 記帳同步失敗", err);
+    toast("記帳資料同步中斷");
   });
 }
 
@@ -1506,22 +1380,23 @@ function canManageExpense(expense) {
   return !!expense && expense.createdByUid === currentUid();
 }
 
-async function addExpense({ title, amountCents, currency, payerId, splitWith, date, note }) {
+const expenseStore = createExpenseStore({ db, collection, doc, addDoc, updateDoc, deleteDoc, serverTimestamp });
+
+async function addExpense(input) {
   const uid = currentUid();
-  if (!uid || !canViewContent()) throw new Error("未登入或尚未綁定行程成員");
-  await addDoc(collection(db, "trips", state.tripId, "expenses"), {
-    title, amountCents, currency, payerId, splitWith, date, note: note || "",
-    createdByUid: uid,
-    createdAt: serverTimestamp(),
-  });
+  const tripId = state.tripId;
+  if (!uid || !canViewContent() || !tripId) throw new Error("未登入或尚未綁定行程成員");
+  return expenseStore.create(tripId, input, uid);
 }
-async function updateExpense(expenseId, { title, amountCents, currency, payerId, splitWith, date, note }) {
-  await updateDoc(doc(db, "trips", state.tripId, "expenses", expenseId), {
-    title, amountCents, currency, payerId, splitWith, date, note: note || "",
-  });
+async function updateExpense(expenseId, input) {
+  const tripId = state.tripId;
+  if (!tripId || !canManageExpense(state.expenses.find((item) => item.id === expenseId))) throw new Error("你沒有修改這筆記帳的權限");
+  return expenseStore.update(tripId, expenseId, input);
 }
 async function deleteExpense(expenseId) {
-  await deleteDoc(doc(db, "trips", state.tripId, "expenses", expenseId));
+  const tripId = state.tripId;
+  if (!tripId || !canManageExpense(state.expenses.find((item) => item.id === expenseId))) throw new Error("你沒有刪除這筆記帳的權限");
+  return expenseStore.remove(tripId, expenseId);
 }
 
 
@@ -1826,7 +1701,7 @@ function renderAppearanceModal() {
       <label>色彩主題</label>
       <div class="theme-swatch-grid" id="theme-swatch-grid">
         ${THEME_PRESETS.map((t) => `
-          <button class="theme-swatch ${current.themeId === t.id ? "active" : ""}" data-theme="${t.id}">
+          <button class="theme-swatch ${current.themeId === t.id ? "active" : ""}" data-theme="${escapeHtml(t.id)}">
             <span class="theme-swatch-dot" style="${t.id === "custom"
               ? "background:conic-gradient(#e5484d,#f5a524,#46a758,#2bb3d9,#8e4ec6,#e5484d);"
               : `background:linear-gradient(135deg,${t.c1} 50%,${t.c2} 50%);`}"></span>
@@ -1855,7 +1730,7 @@ function renderAppearanceModal() {
       <label>文字大小</label>
       <div class="size-option-row" id="size-option-row">
         ${SIZE_PRESETS.map((s) => `
-          <button class="size-option-btn ${current.sizeId === s.id ? "active" : ""}" data-size="${s.id}">${escapeHtml(s.name)}</button>
+          <button class="size-option-btn ${current.sizeId === s.id ? "active" : ""}" data-size="${escapeHtml(s.id)}">${escapeHtml(s.name)}</button>
         `).join("")}
       </div>
     </div>
@@ -1947,9 +1822,9 @@ function renderTripMenu() {
     list.innerHTML = `<li style="color:var(--text-muted);cursor:default;">還沒有任何行程</li>`;
   } else {
     list.innerHTML = trips.map((t) => `
-      <li class="${t.id === state.tripId ? "active" : ""}" data-tripid="${t.id}">
+      <li class="${t.id === state.tripId ? "active" : ""}" data-tripid="${escapeHtml(t.id)}">
         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(t.name)}</span>
-        <span class="icon-btn remove-trip-btn" data-tripid="${t.id}" title="從清單移除" style="font-size:14px;">✕</span>
+        <span class="icon-btn remove-trip-btn" data-tripid="${escapeHtml(t.id)}" title="從清單移除" style="font-size:14px;">✕</span>
       </li>`).join("");
     list.querySelectorAll("li[data-tripid]").forEach((li) => {
       li.addEventListener("click", (e) => {
@@ -2521,8 +2396,8 @@ function renderAccessGate() {
   const uid = currentUid();
   if (!uid || !state.tripId) return;
   let sawNotApproved = false; // 只有「看到尚未核准 → 變成核准」才自動重載，避免舊的已核准紀錄造成無限重載
-  state.unsub.myRequest = onSnapshot(
-    doc(db, "trips", state.tripId, "accessRequests", uid),
+  listenerRegistry.subscribe(
+    "myRequest", doc(db, "trips", state.tripId, "accessRequests", uid),
     (snap) => {
       if (seq !== accessGateSeq) return;
       const d = snap.exists() ? snap.data() : null;
@@ -2648,7 +2523,7 @@ function renderTripHome() {
   if (canEditItinerary()) {
     document.getElementById("edit-day-meta-btn").addEventListener("click", () => renderEditDayMetaModal(day));
     document.getElementById("delete-day-btn").addEventListener("click", () => {
-      openConfirm(`確定要刪除「${day.title}」整天的行程嗎？裡面的景點也會一併刪除。`, async () => {
+      openConfirm(`確定要刪除「${escapeHtml(day.title)}」整天的行程嗎？裡面的景點及許願池留言也會一併刪除。`, async () => {
         if (!ensureCacheComplete("刪除整天行程")) return;
         await deleteDay(day.id);
         state.currentDayId = null;
@@ -2667,7 +2542,7 @@ function renderTripHome() {
     spotListEl.innerHTML = `<div class="empty-hint">這天還沒有安排景點</div>`;
   } else {
     spotListEl.innerHTML = state.spots.map((s, i) => `
-      <div class="spot-item" data-spotid="${s.id}" data-drag-index="${i}" title="可拖曳排序景點">
+      <div class="spot-item" data-spotid="${escapeHtml(s.id)}" data-drag-index="${i}" title="可拖曳排序景點">
         ${canEdit ? `
           <div class="reorder-col">
             <button class="reorder-btn" data-move="up" data-idx="${i}" ${i === 0 ? "disabled" : ""}>▲</button>
@@ -2675,8 +2550,8 @@ function renderTripHome() {
           </div>
         ` : ""}
         <div class="spot-time">${escapeHtml(s.time || "")}</div>
-        <div class="spot-title" data-nav="${s.id}">${escapeHtml(s.title)}</div>
-        <div data-nav="${s.id}">›</div>
+        <div class="spot-title" data-nav="${escapeHtml(s.id)}">${escapeHtml(s.title)}</div>
+        <div data-nav="${escapeHtml(s.id)}">›</div>
       </div>${segs[i] ? travelRowHtml(segs[i], canEdit) : ""}`).join("");
     spotListEl.querySelectorAll("[data-seg-mode]").forEach((btn) => {
       btn.addEventListener("click", () => openSegmentModeModal(day.id, Number(btn.dataset.segMode)));
@@ -3068,15 +2943,15 @@ function renderDaySelectSheet() {
   openModal("選擇天數", `
     <div class="day-select-list">
       ${state.days.map((d, i) => `
-        <div class="day-select-item ${d.id === state.currentDayId ? "active" : ""}" data-dayid="${d.id}" data-drag-index="${i}" title="可拖曳排序天數">
+        <div class="day-select-item ${d.id === state.currentDayId ? "active" : ""}" data-dayid="${escapeHtml(d.id)}" data-drag-index="${i}" title="可拖曳排序天數">
           ${canEdit ? `
             <div class="reorder-col">
               <button class="reorder-btn" data-move="up" data-idx="${i}" ${i === 0 ? "disabled" : ""}>▲</button>
               <button class="reorder-btn" data-move="down" data-idx="${i}" ${i === state.days.length - 1 ? "disabled" : ""}>▼</button>
             </div>
           ` : ""}
-          <span class="day-select-num" data-nav="${d.id}">${i + 1}</span>
-          <span class="day-select-text" data-nav="${d.id}">
+          <span class="day-select-num" data-nav="${escapeHtml(d.id)}">${i + 1}</span>
+          <span class="day-select-text" data-nav="${escapeHtml(d.id)}">
             <span class="day-select-title">${escapeHtml(d.title)}</span>
             ${d.date ? `<span class="day-select-date">${escapeHtml(d.date)}</span>` : ""}
           </span>
@@ -3233,7 +3108,8 @@ function renderBlockView(block) {
     return `<div class="block-text">${escapeHtml(block.content)}</div>`;
   }
   if (block.type === "image") {
-    return `<figure class="block-image"><img src="${escapeHtml(block.url)}" alt="${escapeHtml(block.caption || "")}" loading="lazy">${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ""}</figure>`;
+    const imageUrl = safeMediaUrl(block.url);
+    return imageUrl ? `<figure class="block-image"><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(block.caption || "")}" loading="lazy" referrerpolicy="no-referrer">${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ""}</figure>` : `<div class="empty-hint">圖片網址無效或格式不支援</div>`;
   }
   if (block.type === "table") {
     const rows = block.rows || [];
@@ -3309,7 +3185,7 @@ function renderBlockEditModal(type, existing, onSave) {
     bodyHtml = `
       <div class="form-row"><label>圖片網址</label><input type="text" id="blk-url" placeholder="https://..." value="${escapeHtml(existing?.url || "")}"></div>
       <div class="form-row"><label>圖片說明（選填）</label><input type="text" id="blk-caption" value="${escapeHtml(existing?.caption || "")}"></div>
-      ${existing?.url ? `<img src="${escapeHtml(existing.url)}" style="max-width:100%;border-radius:8px;margin-bottom:8px;">` : ""}
+      ${safeMediaUrl(existing?.url) ? `<img src="${escapeHtml(safeMediaUrl(existing.url))}" referrerpolicy="no-referrer" style="max-width:100%;border-radius:8px;margin-bottom:8px;">` : ""}
     `;
   } else if (type === "table") {
     const rows = existing?.rows || [["欄位1", "欄位2"], ["", ""]];
@@ -3459,7 +3335,7 @@ function renderSpotPage() {
     document.getElementById("copy-spot-meta-btn").addEventListener("click", () => renderSpotDayPickerModal(day.id, spot, "copy"));
     document.getElementById("move-spot-meta-btn").addEventListener("click", () => renderSpotDayPickerModal(day.id, spot, "move"));
     document.getElementById("delete-spot-btn").addEventListener("click", () => {
-      openConfirm(`確定要刪除「${spot.title}」嗎？`, async () => {
+      openConfirm(`確定要刪除「${escapeHtml(spot.title)}」嗎？`, async () => {
         if (!ensureCacheComplete("刪除景點")) return;
         await deleteSpot(day.id, spot.id);
         closeSpotPanel();
@@ -3476,13 +3352,13 @@ function renderSpotPage() {
     wishListEl.innerHTML = state.wishes.map((w) => {
       const mapHref = resolveMapHref(w.mapUrl, w.mapAddress, null);
       return `
-      <div class="wish-item" data-wishid="${w.id}">
+      <div class="wish-item" data-wishid="${escapeHtml(w.id)}">
         <div class="wish-author">${escapeHtml(w.authorName)}</div>
         ${w.text ? `<div class="wish-text">${escapeHtml(w.text)}</div>` : ""}
-        ${w.imageUrl ? `<div class="wish-image"><img src="${escapeHtml(w.imageUrl)}" alt="" loading="lazy"></div>` : ""}
+        ${safeMediaUrl(w.imageUrl) ? `<div class="wish-image"><img src="${escapeHtml(safeMediaUrl(w.imageUrl))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : ""}
         ${mapHref ? `<div class="wish-image"><a href="${escapeHtml(mapHref)}" target="_blank" rel="noopener" style="color:var(--accent);font-size:13px;text-decoration:none;">📍 在 Google 地圖上查看</a></div>` : ""}
         <div class="wish-time">${fmtDateTime(w.createdAt)}
-          ${(my && (w.authorId === my.id || isOwner())) ? `<span class="edit-wish-btn" data-wishid="${w.id}" style="color:var(--accent);cursor:pointer;margin-left:8px;">編輯</span><span class="del-wish-btn" data-wishid="${w.id}" style="color:var(--danger);cursor:pointer;margin-left:8px;">刪除</span>` : ""}
+          ${(my && (w.authorId === my.id || isOwner())) ? `<span class="edit-wish-btn" data-wishid="${escapeHtml(w.id)}" style="color:var(--accent);cursor:pointer;margin-left:8px;">編輯</span><span class="del-wish-btn" data-wishid="${escapeHtml(w.id)}" style="color:var(--danger);cursor:pointer;margin-left:8px;">刪除</span>` : ""}
         </div>
       </div>
     `;
@@ -3577,7 +3453,7 @@ function renderSpotDayPickerModal(sourceDayId, spot, mode) {
   const otherDays = state.days.filter((d) => d.id !== sourceDayId);
   const sameDay = state.days.find((d) => d.id === sourceDayId);
   const dayRow = (d) => `
-    <div class="card spot-item" data-pick-dayid="${d.id}" style="cursor:pointer;">
+    <div class="card spot-item" data-pick-dayid="${escapeHtml(d.id)}" style="cursor:pointer;">
       <div class="spot-title" style="flex:1;">${escapeHtml(d.title)}${d.date ? `<span style="color:var(--text-muted);font-weight:400;font-size:12.5px;"> ・ ${escapeHtml(d.date)}</span>` : ""}</div>
       <div>›</div>
     </div>`;
@@ -3644,71 +3520,7 @@ function renderEditSpotMetaModal(dayId, spot) {
 }
 
 
-// ------------------------------------------------------------
-// 記帳與分帳結算邏輯（內部一律用「分」為單位計算，避免浮點誤差）
-// ------------------------------------------------------------
-// 先按幣別分開算「每個人在這個幣別裡是多收還是多付」，完全不牽涉匯率
-function computeBalancesByCurrency(expenses, members) {
-  const byCurrency = {};
-  expenses.forEach((e) => {
-    const currency = e.currency || "TWD";
-    const balance = (byCurrency[currency] = byCurrency[currency] || {});
-    members.forEach((m) => { if (!(m.id in balance)) balance[m.id] = 0; });
-    if (!(e.payerId in balance)) balance[e.payerId] = 0;
-    balance[e.payerId] += e.amountCents;
-    const share = e.amountCents / e.splitWith.length;
-    e.splitWith.forEach((mid) => {
-      if (!(mid in balance)) balance[mid] = 0;
-      balance[mid] -= share;
-    });
-  });
-  return byCurrency;
-}
-
-// 把每個幣別的餘額，用（存在行程資料裡的）匯率換算成台幣後加總，
-// 缺匯率的幣別會列在 missingCurrencies，該幣別金額暫不計入 balanceTWD
-function computeSettlement(expenses, members, fxRates) {
-  const byCurrency = computeBalancesByCurrency(expenses, members);
-  const balanceTWD = {};
-  members.forEach((m) => (balanceTWD[m.id] = 0));
-  const missingCurrencies = [];
-
-  Object.entries(byCurrency).forEach(([currency, balance]) => {
-    const rate = currency === "TWD" ? 1 : fxRates[currency]?.rate;
-    if (!rate) {
-      missingCurrencies.push(currency);
-      return;
-    }
-    Object.entries(balance).forEach(([id, amt]) => {
-      if (!(id in balanceTWD)) balanceTWD[id] = 0;
-      balanceTWD[id] += amt * rate;
-    });
-  });
-
-  const creditors = [];
-  const debtors = [];
-  Object.entries(balanceTWD).forEach(([id, amt]) => {
-    const rounded = Math.round(amt);
-    if (rounded > 0) creditors.push({ id, amt: rounded });
-    else if (rounded < 0) debtors.push({ id, amt: -rounded });
-  });
-  creditors.sort((a, b) => b.amt - a.amt);
-  debtors.sort((a, b) => b.amt - a.amt);
-
-  const transactions = [];
-  let ci = 0, di = 0;
-  while (ci < creditors.length && di < debtors.length) {
-    const c = creditors[ci];
-    const d = debtors[di];
-    const amt = Math.min(c.amt, d.amt);
-    if (amt > 0) transactions.push({ from: d.id, to: c.id, amountCents: amt });
-    c.amt -= amt;
-    d.amt -= amt;
-    if (c.amt === 0) ci++;
-    if (d.amt === 0) di++;
-  }
-  return { balanceTWD, transactions, missingCurrencies, byCurrency };
-}
+// 記帳結算純計算已移至 expense-settlement.js，畫面與狀態仍由本檔管理。
 
 function memberName(id) {
   const m = state.trip.members.find((x) => x.id === id);
@@ -3801,7 +3613,7 @@ function renderExpensesPage() {
               const isForeign = currency !== "TWD";
               const rateInfo = fxRates[currency];
               return `
-              <div class="expense-item" data-id="${e.id}">
+              <div class="expense-item" data-id="${escapeHtml(e.id)}">
                 <div class="expense-top">
                   <span>${escapeHtml(e.title)} ${isForeign ? `<span class="currency-tag">${escapeHtml(currency)}</span>` : ""}</span>
                   <span class="expense-amount">${fmtCurrencyAmt(e.amountCents, currency)}</span>
@@ -3815,8 +3627,8 @@ function renderExpensesPage() {
                   ${e.note ? ` · ${escapeHtml(e.note)}` : ""}
                 </div>
                 ${canManageExpense(e) ? `<div style="margin-top:6px;display:flex;gap:6px;">
-                  <span class="secondary-btn small-btn edit-expense-btn" data-id="${e.id}">編輯</span>
-                  <span class="danger-btn small-btn del-expense-btn" data-id="${e.id}">刪除</span>
+                  <span class="secondary-btn small-btn edit-expense-btn" data-id="${escapeHtml(e.id)}">編輯</span>
+                  <span class="danger-btn small-btn del-expense-btn" data-id="${escapeHtml(e.id)}">刪除</span>
                 </div>` : ""}
               </div>
             `;
@@ -3990,7 +3802,7 @@ function renderExpenseFormModal(existing) {
     <div class="form-row">
       <label>要跟誰分攤（可複選）</label>
       <div class="checkbox-group" id="split-group">
-        ${members.map((m) => `<div class="checkbox-chip ${splitWith.includes(m.id) ? "checked" : ""}" data-id="${m.id}">${escapeHtml(m.name)}</div>`).join("")}
+        ${members.map((m) => `<div class="checkbox-chip ${splitWith.includes(m.id) ? "checked" : ""}" data-id="${escapeHtml(m.id)}">${escapeHtml(m.name)}</div>`).join("")}
       </div>
     </div>
     <div class="form-row"><label>日期</label><input type="date" id="exp-date" value="${isEdit ? escapeHtml(existing.date) : todayStr()}"></div>
@@ -4089,9 +3901,10 @@ function renderBackgroundSettingsModal() {
   const updatePreview = () => {
     const url = urlInput.value.trim();
     const dim = Number(dimInput.value);
-    preview.style.backgroundImage = url
-      ? `linear-gradient(rgba(0,0,0,${dim / 100}), rgba(0,0,0,${dim / 100})), url("${url.replace(/"/g, '\\"')}")`
-      : "none";
+    const image = cssImageUrl(url);
+    preview.style.backgroundImage = image === "none"
+      ? "none"
+      : `linear-gradient(rgba(0,0,0,${dim / 100}), rgba(0,0,0,${dim / 100})), ${image}`;
   };
   updatePreview();
   urlInput.addEventListener("input", updatePreview);
@@ -4106,7 +3919,8 @@ function renderBackgroundSettingsModal() {
   document.getElementById("bg-save-btn").onclick = async () => {
     const url = urlInput.value.trim();
     const dim = Number(dimInput.value);
-    await updateTripBackground(url, dim);
+    const saved = await updateTripBackground(url, dim);
+    if (!saved) return;
     closeModal();
     toast(url ? "已更新背景圖片" : "已清除背景圖片");
   };
@@ -4183,12 +3997,12 @@ function renderManageMembersModal() {
           <code style="flex:1;font-size:11px;word-break:break-all;">${escapeHtml(uid)}</code>
           ${isProtectedOwnerUid
             ? `<span class="status-tag" title="目前登入中的統籌人身份，無法在此移除">目前登入的統籌人</span>`
-            : `<button class="icon-btn remove-uid-btn" data-row="${m.id}" data-uid="${escapeHtml(uid)}" title="移除這個 UID">✕</button>`}
+            : `<button class="icon-btn remove-uid-btn" data-row="${escapeHtml(m.id)}" data-uid="${escapeHtml(uid)}" title="移除這個 UID">✕</button>`}
         </div>`;
       }).join("") : `<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">尚未綁定任何裝置（UID）。</div>`}
       <div style="display:flex;gap:6px;margin-top:6px;">
-        <input type="text" placeholder="手動貼上要加入的 UID" data-add-uid-input="${m.id}" style="flex:1;padding:6px 8px;font-size:12px;border:1px solid var(--border);border-radius:6px;">
-        <button class="secondary-btn small-btn add-uid-btn" data-row="${m.id}">＋ 新增</button>
+        <input type="text" placeholder="手動貼上要加入的 UID" data-add-uid-input="${escapeHtml(m.id)}" style="flex:1;padding:6px 8px;font-size:12px;border:1px solid var(--border);border-radius:6px;">
+        <button class="secondary-btn small-btn add-uid-btn" data-row="${escapeHtml(m.id)}">＋ 新增</button>
       </div>`;
   }
 
@@ -4229,20 +4043,20 @@ function renderManageMembersModal() {
   function rowHtml(m) {
     const uidCount = m.uids.length;
     return `
-      <div class="block-editor-row" data-row="${m.id}">
+      <div class="block-editor-row" data-row="${escapeHtml(m.id)}">
         <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:100px;">
           <span style="flex:1;min-width:0;overflow-wrap:anywhere;">${escapeHtml(m.name || "未命名成員")}</span>
-          <button type="button" class="icon-btn edit-member-name-btn" data-row="${m.id}" title="修改成員名稱" aria-label="修改成員名稱" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:34px;min-height:34px;font-size:18px;cursor:pointer;">✏️</button>
+          <button type="button" class="icon-btn edit-member-name-btn" data-row="${escapeHtml(m.id)}" title="修改成員名稱" aria-label="修改成員名稱" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:34px;min-height:34px;font-size:18px;cursor:pointer;">✏️</button>
         </div>
-        <select data-field="permission" data-row="${m.id}" style="padding:8px;border:1px solid var(--border);border-radius:8px;">
+        <select data-field="permission" data-row="${escapeHtml(m.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;">
           <option value="owner" ${m.permission === "owner" ? "selected" : ""}>統籌人</option>
           <option value="editor" ${m.permission === "editor" ? "selected" : ""}>可編輯</option>
           <option value="viewer" ${m.permission === "viewer" ? "selected" : ""}>唯讀</option>
         </select>
-        <button class="icon-btn toggle-uid-btn" data-row="${m.id}" title="管理裝置（UID）">🔧${uidCount ? ` ${uidCount}` : ""}</button>
-        <button class="icon-btn remove-member-row" data-row="${m.id}">✕</button>
+        <button class="icon-btn toggle-uid-btn" data-row="${escapeHtml(m.id)}" title="管理裝置（UID）">🔧${uidCount ? ` ${uidCount}` : ""}</button>
+        <button class="icon-btn remove-member-row" data-row="${escapeHtml(m.id)}">✕</button>
       </div>
-      <div class="member-uid-panel" data-uid-panel="${m.id}" style="display:none;">
+      <div class="member-uid-panel" data-uid-panel="${escapeHtml(m.id)}" style="display:none;">
         ${uidPanelBodyHtml(m)}
       </div>`;
   }
@@ -4251,7 +4065,7 @@ function renderManageMembersModal() {
     wrap.innerHTML = members.map(rowHtml).join("");
     members.forEach((m) => {
       if (!expandedUidPanels.has(m.id)) return;
-      const panel = wrap.querySelector(`[data-uid-panel="${m.id}"]`);
+      const panel = wrap.querySelector(`[data-uid-panel="${escapeHtml(m.id)}"]`);
       if (panel) panel.style.display = "block";
     });
 
@@ -4299,7 +4113,7 @@ function renderManageMembersModal() {
         if (!m || !value) return;
         const ownedByOther = members.find((x) => x.id !== m.id && x.uids.includes(value));
         if (ownedByOther) {
-          toast(`這個 UID 已經綁定在「${ownedByOther.name || "另一位成員"}」，請先從那邊移除`);
+          toast(`這個 UID 已經綁定在「${escapeHtml(ownedByOther.name || "另一位成員")}」，請先從那邊移除`);
           return;
         }
         if (!m.uids.includes(value)) m.uids.push(value);
@@ -4330,7 +4144,7 @@ function renderManageMembersModal() {
       const usedCount = link.usedCount || 0;
       const usageText = link.maxUses ? `已核准 ${usedCount} ／ ${link.maxUses} 次` : `已核准 ${usedCount} 次（無限制）`;
       return `
-        <div class="invite-link-card" data-invite-code="${link.id}">
+        <div class="invite-link-card" data-invite-code="${escapeHtml(link.id)}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong style="font-size:13px;">${escapeHtml(link.label || "（未命名連結）")}</strong>
             <span class="status-tag status-${status}">${inviteLinkStatusLabel(status)}</span>
@@ -4343,11 +4157,11 @@ function renderManageMembersModal() {
           <div style="margin-top:6px;font-size:11px;word-break:break-all;color:var(--text-muted);">${escapeHtml(inviteUrl)}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;">
             <button class="secondary-btn small-btn copy-invite-btn" data-url="${escapeHtml(inviteUrl)}">📋 複製</button>
-            <input type="datetime-local" class="invite-expiry-input" data-code="${link.id}" value="${toDatetimeLocalValue(link.expiresAt)}" style="padding:6px 8px;font-size:12px;border:1px solid var(--border);border-radius:6px;" ${status === "revoked" ? "disabled" : ""}>
-            <button class="secondary-btn small-btn save-invite-expiry-btn" data-code="${link.id}" ${status === "revoked" ? "disabled" : ""}>更新到期時間</button>
-            <input type="number" min="1" max="10000" class="invite-maxuses-input" data-code="${link.id}" value="${link.maxUses || ""}" placeholder="次數上限" style="width:110px;padding:6px 8px;font-size:12px;border:1px solid var(--border);border-radius:6px;" ${status === "revoked" ? "disabled" : ""}>
-            <button class="secondary-btn small-btn save-invite-maxuses-btn" data-code="${link.id}" ${status === "revoked" ? "disabled" : ""}>更新次數上限</button>
-            <button class="danger-btn small-btn delete-invite-btn" data-code="${link.id}">${status === "revoked" ? "刪除" : "撤銷並刪除"}</button>
+            <input type="datetime-local" class="invite-expiry-input" data-code="${escapeHtml(link.id)}" value="${toDatetimeLocalValue(link.expiresAt)}" style="padding:6px 8px;font-size:12px;border:1px solid var(--border);border-radius:6px;" ${status === "revoked" ? "disabled" : ""}>
+            <button class="secondary-btn small-btn save-invite-expiry-btn" data-code="${escapeHtml(link.id)}" ${status === "revoked" ? "disabled" : ""}>更新到期時間</button>
+            <input type="number" min="1" max="10000" class="invite-maxuses-input" data-code="${escapeHtml(link.id)}" value="${link.maxUses || ""}" placeholder="次數上限" style="width:110px;padding:6px 8px;font-size:12px;border:1px solid var(--border);border-radius:6px;" ${status === "revoked" ? "disabled" : ""}>
+            <button class="secondary-btn small-btn save-invite-maxuses-btn" data-code="${escapeHtml(link.id)}" ${status === "revoked" ? "disabled" : ""}>更新次數上限</button>
+            <button class="danger-btn small-btn delete-invite-btn" data-code="${escapeHtml(link.id)}">${status === "revoked" ? "刪除" : "撤銷並刪除"}</button>
           </div>
         </div>`;
     }).join("");
@@ -4562,14 +4376,14 @@ function renderManageMembersModal() {
           ${link ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">來源連結：${escapeHtml(link.label || "（未命名連結）")}${link.maxUses ? `　已核准 ${approvedSoFar} ／ ${link.maxUses} 次` : ""}</div>` : ""}
           ${atCap ? `<div style="font-size:11px;color:var(--danger);margin-top:2px;">⚠️ 這組連結已達你設定的次數上限，核准前會再次跟你確認。</div>` : ""}
           <div style="display:flex;gap:6px;align-items:center;margin-top:8px;">
-            <select data-request-member="${r.id}" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;">
+            <select data-request-member="${escapeHtml(r.id)}" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;">
               <option value="">選擇要綁定的成員</option>
               <option value="${NEW_MEMBER_EDITOR}" ${!nameMatch && reqName ? "selected" : ""}>＋ 新增${newLabel}為成員（可編輯）</option>
               <option value="${NEW_MEMBER_VIEWER}">＋ 新增${newLabel}為成員（唯讀）</option>
               ${candidates.map((m) => `<option value="${escapeHtml(m.id)}" ${nameMatch && nameMatch.id === m.id ? "selected" : ""}>綁定到既有成員：${escapeHtml(m.name)}（${permLabel(m.permission)}）</option>`).join("")}
             </select>
-            <button class="primary-btn small-btn" data-approve-request="${r.id}">核准</button>
-            <button class="secondary-btn small-btn" data-reject-request="${r.id}">拒絕</button>
+            <button class="primary-btn small-btn" data-approve-request="${escapeHtml(r.id)}">核准</button>
+            <button class="secondary-btn small-btn" data-reject-request="${escapeHtml(r.id)}">拒絕</button>
           </div>
         </div>`;
       }).join("");

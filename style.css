@@ -967,3 +967,9 @@ body.logged-out #header-actions { display: none; }
 .menu-home-btn:hover{background:color-mix(in srgb,var(--primary) 14%,var(--card-bg));border-color:var(--primary)}
 .menu-home-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 65%,transparent);outline-offset:2px}
 .menu-home-btn span{flex:1}
+
+
+/* v21p26：樣式整理盤點
+ * 本版不合併既有重複選擇器：檔案尾端含主題、桌機/手機與觸控裝置覆寫，
+ * 直接搬動或合併會改變 CSS cascade。後續應以元件為單位逐段遷移並回歸測試。
+ */

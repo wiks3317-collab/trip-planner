@@ -5,7 +5,7 @@
 // 行程資料的離線存取由 Firestore 自己的本機快取處理（見 firebase-config.js），這裡完全不碰。
 //
 // 快取策略：
-//   - 帶 ?v= 版本號的檔案（boot.js?v=21p22 等）：快取優先（版本號一變就是新網址，不會拿到舊檔）
+//   - 帶 ?v= 版本號的檔案（boot.js?v=21p35 等）：快取優先（版本號一變就是新網址，不會拿到舊檔）
 //   - 其他同網域檔案（index.html、style.css、firebase-*.js…）：網路優先，
 //     超過 3 秒沒回應（訊號很差）或斷網就用快取
 //   - gstatic 上固定版本的 Firebase 模組：快取優先
@@ -15,9 +15,9 @@
 // ⚠️ 每次發新版時，請同步修改下面的 VERSION（與 index.html／boot.js 的 ?v= 一致），
 //    瀏覽器才會發現 sw.js 有更新、換上新的快取。
 // ============================================================
-const VERSION = "21p24"; // 單一版本來源；發版時同步更新 HTML/boot 的資源 query
+const VERSION = "21p35"; // 單一版本來源；發版時同步更新 HTML/boot 的資源 query
 const APP_CACHE = "trip-app-" + VERSION;
-const LIB_CACHE = "trip-lib-4";
+const LIB_CACHE = "trip-lib-15";
 const NETWORK_TIMEOUT_MS = 3000;
 
 const FIREBASE_BASE = "https://www.gstatic.com/firebasejs/10.13.0/";
@@ -31,6 +31,13 @@ const APP_SHELL = [
   "./firebase-options.js",
   "./maps-config.js",
   "./travel.js?v=" + VERSION,
+  "./expense-settlement.js?v=" + VERSION,
+  "./expense-store.js?v=" + VERSION,
+  "./itinerary-store.js?v=" + VERSION,
+  "./wish-store.js?v=" + VERSION,
+  "./firestore-listeners.js?v=" + VERSION,
+  "./place-utils.js?v=" + VERSION,
+  "./html-utils.js?v=" + VERSION,
   "./style.css",
   "./theme-init.js?v=" + VERSION,
   "./manifest.webmanifest",
