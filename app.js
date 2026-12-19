@@ -4,23 +4,23 @@
 // ============================================================
 
 import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p36";
-import { fetchExchangeRate } from "./currency.js?v=21p36";
-import { createExpenseStore } from "./expense-store.js?v=21p36";
-import { createItineraryStore } from "./itinerary-store.js?v=21p36";
-import { createWishStore } from "./wish-store.js?v=21p36";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p36";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p36";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p37";
+import { fetchExchangeRate } from "./currency.js?v=21p37";
+import { createExpenseStore } from "./expense-store.js?v=21p37";
+import { createItineraryStore } from "./itinerary-store.js?v=21p37";
+import { createWishStore } from "./wish-store.js?v=21p37";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p37";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p37";
 import {
   THEME_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p36";
-import { createSyncOffline } from "./sync-offline.js?v=21p36";
-import { createTravelUi } from "./travel-ui.js?v=21p36";
-import { createSpotUi } from "./spot-ui.js?v=21p36";
-import { createExpensesUi } from "./expenses-ui.js?v=21p36";
-import { endpointFor } from "./travel.js?v=21p36";
+} from "./appearance.js?v=21p37";
+import { createSyncOffline } from "./sync-offline.js?v=21p37";
+import { createTravelUi } from "./travel-ui.js?v=21p37";
+import { createSpotUi } from "./spot-ui.js?v=21p37";
+import { createExpensesUi } from "./expenses-ui.js?v=21p37";
+import { endpointFor } from "./travel.js?v=21p37";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
