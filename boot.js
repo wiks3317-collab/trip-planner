@@ -1,5 +1,5 @@
 // 由 index.html 內嵌腳本搬出（CSP 不允許內嵌 script）。
-// v21p5：防點擊劫持（GitHub Pages 無法設定 X-Frame-Options，改用前端防護）。被嵌入 iframe 時隱藏並嘗試跳出。
+// v21p22：防點擊劫持（GitHub Pages 無法設定 X-Frame-Options，改用前端防護）。被嵌入 iframe 時隱藏並嘗試跳出。
 if (window.top !== window.self) {
   document.documentElement.style.display = "none";
   try { window.top.location = window.self.location; } catch (e) { /* 跨網域被擋，維持隱藏 */ }
@@ -42,7 +42,7 @@ if (window.top !== window.self) {
         showError("⚠️ Promise 初始化錯誤", event ? event.reason : null);
       });
 
-      import("./app.js?v=21p21").catch(function (err) {
+      import("./app.js?v=21p22").catch(function (err) {
         showError("⚠️ 網站程式載入失敗", err);
       });
 
@@ -57,7 +57,7 @@ if (window.top !== window.self) {
 // 註冊失敗不影響網站正常運作（只是沒有離線開啟功能）。管理後台（admin.html）不受影響、不會被快取。
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function (err) {
+    navigator.serviceWorker.register("sw.js?v=21p22", { updateViaCache: "none" }).catch(function (err) {
       console.warn("[sw] 註冊失敗（不影響一般使用）", err);
     });
   });

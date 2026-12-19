@@ -1,4 +1,4 @@
-// v21p12：管理後台的外觀（色彩主題）選擇。
+// v21p22：管理後台的外觀（色彩主題）選擇。
 // 與主網頁共用同一份設定（localStorage 的 tp_appearance／tp_custom_palette），
 // 在這裡改主題，回到主網頁也會一樣；反之亦然。主題色票本身寫在 style.css。
 // ⚠️ 主題清單與自訂欄位需與 app.js 的 THEME_PRESETS／PALETTE_FIELDS 保持一致。

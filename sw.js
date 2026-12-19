@@ -5,7 +5,7 @@
 // 行程資料的離線存取由 Firestore 自己的本機快取處理（見 firebase-config.js），這裡完全不碰。
 //
 // 快取策略：
-//   - 帶 ?v= 版本號的檔案（boot.js?v=21p21 等）：快取優先（版本號一變就是新網址，不會拿到舊檔）
+//   - 帶 ?v= 版本號的檔案（boot.js?v=21p22 等）：快取優先（版本號一變就是新網址，不會拿到舊檔）
 //   - 其他同網域檔案（index.html、style.css、firebase-*.js…）：網路優先，
 //     超過 3 秒沒回應（訊號很差）或斷網就用快取
 //   - gstatic 上固定版本的 Firebase 模組：快取優先
@@ -15,9 +15,9 @@
 // ⚠️ 每次發新版時，請同步修改下面的 VERSION（與 index.html／boot.js 的 ?v= 一致），
 //    瀏覽器才會發現 sw.js 有更新、換上新的快取。
 // ============================================================
-const VERSION = "21p21";
+const VERSION = "21p22"; // 單一版本來源；發版時同步更新 HTML/boot 的資源 query
 const APP_CACHE = "trip-app-" + VERSION;
-const LIB_CACHE = "trip-lib-1";
+const LIB_CACHE = "trip-lib-2";
 const NETWORK_TIMEOUT_MS = 3000;
 
 const FIREBASE_BASE = "https://www.gstatic.com/firebasejs/10.13.0/";
@@ -73,7 +73,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter((k) => k.indexOf("trip-app-") === 0 && k !== APP_CACHE)
+      .filter((k) => (k.indexOf("trip-app-") === 0 && k !== APP_CACHE) || (k.indexOf("trip-lib-") === 0 && k !== LIB_CACHE))
       .map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
@@ -121,7 +121,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
-    if (/\/admin[^/]*$/.test(url.pathname)) return; // 管理後台永遠走網路，不快取
+    if (/\/admin(?:\.html|\.js|-[^/]*)?$/.test(url.pathname)) return; // 管理後台及其獨立入口永遠走網路，不快取
     if (url.searchParams.has("v")) event.respondWith(cacheFirst(req, APP_CACHE));
     else event.respondWith(networkFirst(req, APP_CACHE, NETWORK_TIMEOUT_MS));
     return;

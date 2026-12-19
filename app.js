@@ -8,7 +8,7 @@ import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, mountPlacePicker, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p21";
+} from "./travel.js?v=21p22";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -2307,18 +2307,29 @@ function renderWelcome() {
   const root = document.getElementById("app-root");
   const trips = getMyTrips();
   root.innerHTML = `
-    <div class="card" style="text-align:center;padding:36px 20px;">
-      <h2 style="margin-top:0;">✈️ 旅行行程規劃工具</h2>
-      <p style="color:var(--text-muted);">建立一個新行程、用統籌人給的邀請連結加入行程，或從左上角選單切換到你之前建立/加入過的行程。</p>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px;">
-        <button id="welcome-new-trip" class="primary-btn">＋ 建立新行程</button>
-        <button id="welcome-join-trip" class="secondary-btn">🔗 用邀請連結或代碼加入行程</button>
+    <section class="welcome-hero card">
+      <div class="welcome-hero-copy">
+        <span class="welcome-eyebrow">YOUR TRAVEL WORKSPACE</span>
+        <h2>把每一趟旅行，規劃得更從容。</h2>
+        <p>集中管理行程、景點、旅費與同行夥伴，讓大家在同一個地方一起完成旅行規劃。</p>
+        <div class="welcome-actions">
+          <button id="welcome-new-trip" class="primary-btn">＋ 建立新行程</button>
+          <button id="welcome-join-trip" class="secondary-btn">🔗 加入行程</button>
+        </div>
       </div>
-    </div>
+      <div class="welcome-hero-art" aria-hidden="true">✈️</div>
+    </section>
+    <section class="dashboard-summary" aria-label="行程摘要">
+      <div class="dashboard-stat"><span>已加入行程</span><strong>${trips.length}</strong><small>趟旅行</small></div>
+      <div class="dashboard-stat"><span>快速開始</span><strong>＋</strong><small>建立新的旅行計畫</small></div>
+      <div class="dashboard-stat"><span>多人協作</span><strong>↗</strong><small>邀請夥伴一起規劃</small></div>
+    </section>
     ${trips.length ? `
-      <div class="section-title">你最近的行程</div>
-      ${trips.map((t) => `<div class="card spot-item" data-tripid="${t.id}"><span class="spot-title">${escapeHtml(t.name)}</span><span>›</span></div>`).join("")}
-    ` : ""}
+      <div class="dashboard-section-head"><div><span class="welcome-eyebrow">MY TRIPS</span><h3>我的旅行</h3></div><span>${trips.length} 個行程</span></div>
+      <div class="trip-dashboard-grid">
+        ${trips.map((t, i) => `<button type="button" class="trip-dashboard-card" data-tripid="${escapeHtml(t.id)}"><span class="trip-card-index">TRIP ${String(i+1).padStart(2,"0")}</span><strong>${escapeHtml(t.name || "未命名行程")}</strong><span class="trip-card-open">開啟行程 <span aria-hidden="true">→</span></span></button>`).join("")}
+      </div>
+    ` : `<div class="empty-hint dashboard-empty">目前還沒有行程，建立第一趟旅行或使用邀請連結加入朋友的行程吧！</div>`}
   `;
   document.getElementById("welcome-new-trip").addEventListener("click", renderNewTripModal);
   document.getElementById("welcome-join-trip").addEventListener("click", openJoinModal);
@@ -2543,6 +2554,17 @@ function renderTripDisabled() {
 // ------------------------------------------------------------
 // 行程主頁（頂端 行程/記帳 分頁 + 天數 tabs + 當日內容）
 // ------------------------------------------------------------
+function buildDayMapUrl(spots) {
+  const points = (spots || []).map((spot) => {
+    if (typeof spot.lat === "number" && typeof spot.lng === "number") return `${spot.lat},${spot.lng}`;
+    return (spot.placeName || spot.title || "").trim();
+  }).filter(Boolean);
+  if (!points.length) return null;
+  const params = new URLSearchParams({ api: "1", travelmode: "driving", origin: points[0], destination: points[points.length - 1] });
+  if (points.length > 2) params.set("waypoints", points.slice(1, -1).join("|"));
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
 function renderTripHome() {
   const root = document.getElementById("app-root");
   const day = state.days.find((d) => d.id === state.currentDayId);
@@ -2592,6 +2614,17 @@ function renderTripHome() {
     <div id="spot-list"></div>
     ${canEditItinerary() ? `<button class="primary-btn full-width" id="add-spot-btn">＋ 新增時段／景點</button>` : ""}
   `;
+
+  const dayMapUrl = buildDayMapUrl(state.spots);
+  if (dayMapUrl) {
+    const mapAction = document.createElement("a");
+    mapAction.className = "secondary-btn day-map-action";
+    mapAction.href = dayMapUrl;
+    mapAction.target = "_blank";
+    mapAction.rel = "noopener noreferrer";
+    mapAction.textContent = "🗺️ 在 Google 地圖查看今日路線";
+    document.getElementById("day-content").insertBefore(mapAction, document.getElementById("spot-list"));
+  }
 
   renderContentBlocks(document.getElementById("day-blocks"), day.blocks || [], {
     editable: canEditItinerary(),
@@ -3726,6 +3759,10 @@ function renderExpensesPage() {
       <button class="primary-btn full-width" id="open-settlement-btn" style="margin-top:12px;">🧮 結算（查看建議轉帳方式）</button>
     </div>
 
+    <div class="section-title">旅行支出摘要</div>
+    <div class="expense-summary-grid">
+      ${Object.entries(state.expenses.reduce((totals, e) => { const c = e.currency || "TWD"; totals[c] = (totals[c] || 0) + (Number(e.amountCents) || 0); return totals; }, {})).map(([currency, cents]) => `<div class="expense-summary-item"><span>${escapeHtml(currency)} 支出</span><strong>${fmtCurrencyAmt(cents, currency)}</strong></div>`).join("") || `<div class="expense-summary-item"><span>尚無支出</span><strong>—</strong></div>`}
+    </div>
     <div class="section-title">消費明細</div>
     ${canViewContent() ? `<button class="primary-btn full-width" id="add-expense-btn" style="margin-bottom:12px;">＋ 新增一筆消費</button>` : ""}
     <div id="expense-list">
