@@ -8,7 +8,7 @@ import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, mountPlacePicker, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p18";
+} from "./travel.js?v=21p19";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -1700,8 +1700,10 @@ function toDatetimeLocalValue(timestamp) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// v21p19：邀請連結帶 ?openExternalBrowser=1 —— 在 LINE 裡點開時會自動改用手機預設瀏覽器，
+// 避開 Google 不允許在 App 內建瀏覽器登入的限制。其他 App 會忽略這個參數，不影響使用。
 function inviteUrlOf(code) {
-  return `${window.location.origin}${window.location.pathname}#/s/${code}`;
+  return `${window.location.origin}${window.location.pathname}?openExternalBrowser=1#/s/${code}`;
 }
 
 // 分享行程：只保留「邀請連結」這一種分享方式
@@ -2047,7 +2049,42 @@ function googleErrorMessage(err) {
   return "登入失敗：" + (err?.message || code || "未知錯誤");
 }
 
-async function runGoogleSignIn(btn) {
+// 偵測 App 內建瀏覽器（Google 會擋掉這類環境的登入）。回傳 App 名稱，不是的話回傳 null。
+function detectInAppBrowser() {
+  const ua = navigator.userAgent || "";
+  if (/Line\//i.test(ua)) return "LINE";
+  if (/FBAN|FBAV|FB_IAB/i.test(ua)) return "Facebook";
+  if (/Instagram/i.test(ua)) return "Instagram";
+  if (/MicroMessenger/i.test(ua)) return "微信";
+  if (/KAKAOTALK/i.test(ua)) return "KakaoTalk";
+  if (/Snapchat|Twitter|TikTok|musical_ly/i.test(ua)) return "此 App";
+  if (/; wv\)/.test(ua)) return "此 App"; // Android WebView
+  return null;
+}
+
+// 複製「乾淨」的目前網址（拿掉 openExternalBrowser，貼到瀏覽器用）
+function cleanCurrentUrl() {
+  const u = new URL(location.href);
+  u.searchParams.delete("openExternalBrowser");
+  return u.toString();
+}
+
+async function copyCurrentUrl() {
+  const url = cleanCurrentUrl();
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("連結已複製，請貼到 Safari 或 Chrome 開啟");
+  } catch (err) {
+    console.error(err);
+    prompt("請長按複製這個連結，再貼到 Safari 或 Chrome：", url);
+  }
+}
+
+async function runGoogleSignIn(btn, force) {
+  if (!force && detectInAppBrowser()) {
+    toast("目前在 App 內建瀏覽器，Google 不允許在這裡登入。請改用 Safari 或 Chrome 開啟");
+    return;
+  }
   if (btn) btn.disabled = true;
   try {
     const res = await googleSignIn();
@@ -2112,15 +2149,31 @@ function renderLoginGate() {
   document.body.classList.add("logged-out");
   const root = document.getElementById("app-root");
   const viaInvite = /^#\/s\//.test(location.hash);
+  const inApp = detectInAppBrowser();
+  const intro = viaInvite ? "你收到了行程邀請。請先用 Google 帳號登入，再繼續加入行程。" : "請用 Google 帳號登入。同一個帳號在不同裝置都能看到自己的行程。";
+  const body = inApp ? `
+      <p style="color:var(--text-muted);">${intro}</p>
+      <div style="text-align:left;background:var(--surface-muted);border-radius:var(--radius-md);padding:12px 14px;font-size:14px;line-height:1.7;margin:14px 0;">
+        <b>目前是在 ${escapeHtml(inApp)} 的內建瀏覽器裡。</b><br>
+        Google 不允許在這裡登入，請先改用手機瀏覽器開啟：<br>
+        1. 點畫面角落的「⋯」或分享圖示<br>
+        2. 選「用 Safari 開啟」或「以預設瀏覽器開啟」
+      </div>
+      <button class="primary-btn" id="copy-url-btn">複製連結</button>
+      <div><button class="secondary-btn small-btn" id="login-google-btn" style="margin-top:14px;">仍要在這裡嘗試登入</button></div>`
+    : `
+      <p style="color:var(--text-muted);">${intro}</p>
+      <button class="primary-btn" id="login-google-btn" style="margin-top:12px;">使用 Google 登入</button>`;
   root.innerHTML = `
     <div class="card" style="text-align:center;padding:40px 20px;max-width:420px;margin:40px auto;">
       <h3 style="margin-top:0;">🏖️ 旅行行程規劃工具</h3>
-      <p style="color:var(--text-muted);">${viaInvite ? "你收到了行程邀請。請先用 Google 帳號登入，再繼續加入行程。" : "請用 Google 帳號登入。同一個帳號在不同裝置都能看到自己的行程。"}</p>
-      <button class="primary-btn" id="login-google-btn" style="margin-top:12px;">使用 Google 登入</button>
+      ${body}
     </div>
   `;
   const btn = document.getElementById("login-google-btn");
-  btn.onclick = () => runGoogleSignIn(btn);
+  btn.onclick = () => runGoogleSignIn(btn, !!inApp);
+  const copyBtn = document.getElementById("copy-url-btn");
+  if (copyBtn) copyBtn.onclick = copyCurrentUrl;
 }
 
 document.getElementById("join-trip-btn").addEventListener("click", openJoinModal);
@@ -4222,7 +4275,7 @@ function renderManageMembersModal() {
     }
     listWrap.innerHTML = links.map((link) => {
       const status = inviteLinkStatus(link);
-      const inviteUrl = `${window.location.origin}${window.location.pathname}#/s/${link.id}`;
+      const inviteUrl = inviteUrlOf(link.id);
       const usedCount = link.usedCount || 0;
       const usageText = link.maxUses ? `已核准 ${usedCount} ／ ${link.maxUses} 次` : `已核准 ${usedCount} 次（無限制）`;
       return `
