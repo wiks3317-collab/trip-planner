@@ -72,10 +72,15 @@
     btn.type = "button";
     btn.title = "外觀設定";
     btn.setAttribute("aria-label", "外觀設定");
+    btn.setAttribute("aria-haspopup", "dialog");
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-controls", "admin-theme-panel");
     btn.textContent = "🎨";
     var panel = document.createElement("div");
     panel.id = "admin-theme-panel";
     panel.className = "hidden";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "外觀設定");
     panel.innerHTML =
       '<div class="admin-theme-title">色彩主題</div>' +
       '<div class="theme-swatch-grid" id="admin-theme-grid">' +
@@ -102,7 +107,7 @@
     function syncPickers(p) { editor.querySelectorAll('input[type="color"]').forEach(function (i) { i.value = p[i.dataset.key]; }); }
     function refresh() {
       var cur = loadSettings();
-      panel.querySelectorAll(".theme-swatch").forEach(function (b) { b.classList.toggle("active", b.dataset.theme === cur.themeId); });
+      panel.querySelectorAll(".theme-swatch").forEach(function (b) { b.classList.toggle("active", b.dataset.theme === cur.themeId); b.setAttribute("aria-pressed", String(b.dataset.theme === cur.themeId)); });
       editor.classList.toggle("hidden", cur.themeId !== "custom");
       syncPickers(loadPalette());
     }
@@ -111,10 +116,11 @@
     btn.addEventListener("click", function () {
       var willOpen = panel.classList.contains("hidden");
       panel.classList.toggle("hidden");
+      btn.setAttribute("aria-expanded", String(willOpen));
       if (willOpen) { paletteAtOpen = loadPalette(); refresh(); }
     });
     document.addEventListener("click", function (e) {
-      if (!panel.classList.contains("hidden") && !panel.contains(e.target) && e.target !== btn) panel.classList.add("hidden");
+      if (!panel.classList.contains("hidden") && !panel.contains(e.target) && e.target !== btn) { panel.classList.add("hidden"); btn.setAttribute("aria-expanded", "false"); }
     });
     panel.querySelectorAll(".theme-swatch").forEach(function (b) {
       b.addEventListener("click", function () {

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script src="theme-init.js?v=21p35"></script>
+<script src="theme-init.js?v=21p36"></script>
 <link rel="stylesheet" href="style.css" />
 <style>
   /* 只給 admin.html 用的版面樣式，不會影響 style.css 原本給一般頁面用的規則 */
@@ -175,8 +175,10 @@
 </style>
 </head>
 <body>
-  <div id="admin-root"></div>
-  <script src="admin-theme.js?v=21p35"></script>
-  <script src="admin-boot.js?v=21p35"></script>
+  <main id="admin-root" aria-label="管理後台"></main>
+  <div id="admin-live" class="hidden" role="status" aria-live="polite"></div>
+  <noscript><p style="text-align:center;padding:24px;">管理後台需要啟用 JavaScript 才能使用。</p></noscript>
+  <script src="admin-theme.js?v=21p36"></script>
+  <script src="admin-boot.js?v=21p36"></script>
 </body>
 </html>

@@ -1,0 +1,461 @@
+// 記帳 UI：支出頁、分帳結算、匯率設定、支出表單、背景與幣別設定 modal。
+// 自 app.js 拆出，依賴由 app.js 注入。
+import { escapeHtml, cssImageUrl } from "./html-utils.js?v=21p36";
+import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=21p36";
+import { computeSettlement } from "./expense-settlement.js?v=21p36";
+
+export function createExpensesUi({ state, toast, openModal, closeModal, openConfirm, navigate, myMember, canViewContent, canManageExpense, fmtMoney, fmtCurrencyAmt, todayStr, tripCurrencies, tripFxRates, refreshFxRate, saveTripFxRate, addExpense, updateExpense, deleteExpense, updateTripBackground, updateTripCurrencies }) {
+function memberName(id) {
+  const m = state.trip.members.find((x) => x.id === id);
+  return m ? m.name : "（已移除的成員）";
+}
+
+function renderExpensesPage() {
+  const root = document.getElementById("app-root");
+  const members = state.trip.members;
+  const fxRates = tripFxRates();
+
+  // 用到的外幣（有消費紀錄的），排除台幣
+  const usedCurrencies = Array.from(new Set(state.expenses.map((e) => e.currency || "TWD"))).filter((c) => c !== "TWD");
+
+  // 依日期分組
+  const byDate = {};
+  state.expenses.forEach((e) => {
+    const key = e.date || "未指定日期";
+    (byDate[key] = byDate[key] || []).push(e);
+  });
+  const dateKeys = Object.keys(byDate).sort();
+
+  const { balanceTWD, transactions, missingCurrencies } = computeSettlement(state.expenses, members, fxRates);
+
+  root.innerHTML = `
+    <div class="tabs">
+      <button class="tab-btn" id="tab-itinerary">📅 行程</button>
+      <button class="tab-btn active" id="tab-expenses">💰 記帳與分帳</button>
+    </div>
+
+    ${usedCurrencies.length ? `
+      <div class="fx-status-card">
+        <div class="fx-status-title">目前使用的幣別匯率</div>
+        ${usedCurrencies.map((c) => {
+          const info = fxRates[c];
+          return `<div class="fx-status-row">
+            <span>1 ${escapeHtml(c)} ≈</span>
+            <span>
+              ${info ? `${info.rate.toFixed(4)} TWD${info.manual ? "（手動）" : "（網路）"}　<span class="fx-updated">${escapeHtml(info.updatedAt)}</span>` : `<span class="fx-missing">尚未取得</span>`}
+              <button class="secondary-btn small-btn fx-set-btn" data-currency="${escapeHtml(c)}" style="margin-left:8px;">設定</button>
+            </span>
+          </div>`;
+        }).join("")}
+        <button class="secondary-btn small-btn" id="refresh-fx-btn" style="margin-top:8px;">🔄 一次查詢全部（網路）</button>
+      </div>
+    ` : ""}
+
+    ${missingCurrencies.length ? `
+      <div class="readonly-banner">⚠️ ${missingCurrencies.map(escapeHtml).join("、")} 還沒有匯率資料，下面的結算金額暫時還沒把這些幣別的消費算進去。可以按上面「設定」用網路查詢或手動輸入。</div>
+    ` : ""}
+
+    <div class="section-title">結算總覽</div>
+    <div class="card">
+      ${members.map((m) => `
+        <div class="balance-row">
+          <span>${escapeHtml(m.name)}</span>
+          <span style="color:${balanceTWD[m.id] >= 0 ? "#16a34a" : "var(--danger)"};font-weight:600;">
+            ${balanceTWD[m.id] > 50 ? `應收 NT$${fmtMoney(balanceTWD[m.id])}` : balanceTWD[m.id] < -50 ? `應付 NT$${fmtMoney(Math.abs(balanceTWD[m.id]))}` : "已結清"}
+          </span>
+        </div>
+      `).join("")}
+      <button class="primary-btn full-width" id="open-settlement-btn" style="margin-top:12px;">🧮 結算（查看建議轉帳方式）</button>
+    </div>
+
+    <div class="section-title">旅行支出摘要</div>
+    <div class="expense-summary-grid">
+      ${Object.entries(state.expenses.reduce((totals, e) => { const c = e.currency || "TWD"; totals[c] = (totals[c] || 0) + (Number(e.amountCents) || 0); return totals; }, {})).map(([currency, cents]) => `<div class="expense-summary-item"><span>${escapeHtml(currency)} 支出</span><strong>${fmtCurrencyAmt(cents, currency)}</strong></div>`).join("") || `<div class="expense-summary-item"><span>尚無支出</span><strong>—</strong></div>`}
+    </div>
+    <div class="section-title">消費明細</div>
+    ${canViewContent() ? `<button class="primary-btn full-width" id="add-expense-btn" style="margin-bottom:12px;">＋ 新增一筆消費</button>` : ""}
+    <div id="expense-list">
+      ${dateKeys.length ? dateKeys.map((dk) => {
+        const items = byDate[dk];
+        // 依幣別分別列小計（不同幣別不會混加）
+        const subtotalByCurrency = {};
+        items.forEach((e) => {
+          const c = e.currency || "TWD";
+          subtotalByCurrency[c] = (subtotalByCurrency[c] || 0) + e.amountCents;
+        });
+        const subtotalText = Object.entries(subtotalByCurrency)
+          .map(([c, cents]) => fmtCurrencyAmt(cents, c))
+          .join("　");
+        return `
+          <div style="margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted);margin-bottom:6px;">
+              <span>${escapeHtml(dk)}</span><span>小計 ${subtotalText}</span>
+            </div>
+            ${items.map((e) => {
+              const currency = e.currency || "TWD";
+              const isForeign = currency !== "TWD";
+              const rateInfo = fxRates[currency];
+              return `
+              <div class="expense-item" data-id="${escapeHtml(e.id)}">
+                <div class="expense-top">
+                  <span>${escapeHtml(e.title)} ${isForeign ? `<span class="currency-tag">${escapeHtml(currency)}</span>` : ""}</span>
+                  <span class="expense-amount">${fmtCurrencyAmt(e.amountCents, currency)}</span>
+                </div>
+                ${isForeign ? (rateInfo
+                  ? `<div class="expense-fx">≈ NT$${fmtMoney(Math.round(e.amountCents * rateInfo.rate))}（依 ${escapeHtml(rateInfo.updatedAt)} 匯率）</div>`
+                  : `<div class="expense-fx expense-fx-missing">尚未取得 ${escapeHtml(currency)} 匯率，還沒換算成台幣</div>`
+                ) : ""}
+                <div class="expense-meta">
+                  ${escapeHtml(memberName(e.payerId))} 先付款，由 ${e.splitWith.map(memberName).map(escapeHtml).join("、")} 分攤
+                  ${e.note ? ` · ${escapeHtml(e.note)}` : ""}
+                </div>
+                ${canManageExpense(e) ? `<div style="margin-top:6px;display:flex;gap:6px;">
+                  <span class="secondary-btn small-btn edit-expense-btn" data-id="${escapeHtml(e.id)}">編輯</span>
+                  <span class="danger-btn small-btn del-expense-btn" data-id="${escapeHtml(e.id)}">刪除</span>
+                </div>` : ""}
+              </div>
+            `;
+            }).join("")}
+          </div>
+        `;
+      }).join("") : `<div class="empty-hint">還沒有任何消費紀錄</div>`}
+    </div>
+  `;
+
+  document.getElementById("tab-itinerary").onclick = () => navigate(`#/trip/${state.tripId}${state.currentDayId ? "/day/" + state.currentDayId : ""}`);
+  document.getElementById("tab-expenses").onclick = () => {};
+  const addExpenseBtn = document.getElementById("add-expense-btn");
+  if (addExpenseBtn) addExpenseBtn.addEventListener("click", () => renderExpenseFormModal(null));
+  document.getElementById("open-settlement-btn").addEventListener("click", () => renderSettlementModal(transactions));
+  const refreshBtn = document.getElementById("refresh-fx-btn");
+  if (refreshBtn) refreshBtn.addEventListener("click", () => handleRefreshRates(usedCurrencies));
+  root.querySelectorAll(".fx-set-btn").forEach((btn) => {
+    btn.addEventListener("click", () => renderFxRateSettingModal(btn.dataset.currency));
+  });
+  root.querySelectorAll(".edit-expense-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const expense = state.expenses.find((e) => e.id === btn.dataset.id);
+      if (expense && canManageExpense(expense)) renderExpenseFormModal(expense);
+    });
+  });
+  root.querySelectorAll(".del-expense-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const expense = state.expenses.find((e) => e.id === btn.dataset.id);
+      if (!expense || !canManageExpense(expense)) return toast("你只能管理自己新增的明細");
+      openConfirm("確定要刪除這筆消費紀錄嗎？", async () => {
+        await deleteExpense(btn.dataset.id);
+      });
+    });
+  });
+}
+
+function renderSettlementModal(transactions) {
+  openModal("結算：建議轉帳方式", `
+    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">已自動精簡成最少的轉帳筆數。</p>
+    ${transactions.length ? transactions.map((t) => `
+      <div class="balance-row">
+        <span>${escapeHtml(memberName(t.from))} <span class="settle-arrow">→</span> ${escapeHtml(memberName(t.to))}</span>
+        <span style="font-weight:700;">NT$${fmtMoney(t.amountCents)}</span>
+      </div>
+    `).join("") : `<div class="empty-hint">目前帳務已結清 🎉</div>`}
+    <div class="form-actions">
+      <button class="primary-btn" id="settlement-close-btn">關閉</button>
+    </div>
+  `);
+  document.getElementById("settlement-close-btn").onclick = closeModal;
+}
+
+function renderFxRateSettingModal(currency) {
+  const info = tripFxRates()[currency];
+  openModal(`設定 ${escapeHtml(currency)} 匯率`, `
+    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
+      目前：${info ? `1 ${escapeHtml(currency)} ≈ ${info.rate.toFixed(4)} TWD（${info.manual ? "手動輸入" : "網路查詢"}，${escapeHtml(info.updatedAt)} 更新）` : "尚未設定"}
+    </p>
+    <button class="secondary-btn full-width" id="fx-auto-btn">🔄 使用網路即時匯率</button>
+    <div style="margin:18px 0;border-top:1px dashed var(--border);"></div>
+    <div class="form-row">
+      <label>或手動輸入：1 ${escapeHtml(currency)} = 多少台幣？</label>
+      <input type="number" min="0" step="0.0001" id="fx-manual-input" placeholder="例如：0.21">
+    </div>
+    <div class="form-actions">
+      <button class="secondary-btn" id="fx-cancel-btn">取消</button>
+      <button class="primary-btn" id="fx-manual-save-btn">儲存手動匯率</button>
+    </div>
+  `);
+  document.getElementById("fx-cancel-btn").onclick = closeModal;
+  document.getElementById("fx-auto-btn").onclick = async () => {
+    const btn = document.getElementById("fx-auto-btn");
+    btn.disabled = true;
+    btn.textContent = "查詢中...";
+    const ok = await refreshFxRate(currency);
+    if (ok) {
+      closeModal();
+      toast("已更新為網路查詢的匯率");
+    } else {
+      btn.disabled = false;
+      btn.textContent = "🔄 使用網路即時匯率";
+      toast("查詢失敗，請改用下方手動輸入");
+    }
+  };
+  document.getElementById("fx-manual-save-btn").onclick = async () => {
+    const val = parseFloat(document.getElementById("fx-manual-input").value);
+    if (!(val > 0)) return toast("請輸入正確的匯率數字");
+    await saveTripFxRate(currency, val, true);
+    closeModal();
+    toast("已儲存手動匯率");
+  };
+}
+
+async function handleRefreshRates(currencies) {
+  const btn = document.getElementById("refresh-fx-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "查詢中..."; }
+  const failed = [];
+  for (const c of currencies) {
+    const ok = await refreshFxRate(c);
+    if (!ok) failed.push(c);
+  }
+  if (btn) { btn.disabled = false; btn.textContent = "🔄 查詢／更新匯率"; }
+  if (failed.length) {
+    renderManualFxModal(failed);
+  } else {
+    toast("匯率已更新");
+  }
+}
+
+function renderManualFxModal(currencies) {
+  openModal("手動輸入匯率", `
+    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">自動查詢暫時查不到以下幣別的匯率（常見原因：今天的資料還沒公布），可以先手動輸入，之後隨時可以再按「查詢／更新匯率」重新自動抓取。</p>
+    ${currencies.map((c) => `
+      <div class="form-row">
+        <label>1 ${escapeHtml(c)} = 多少台幣？</label>
+        <input type="number" min="0" step="0.0001" id="manual-fx-${escapeHtml(c)}" placeholder="例如：0.21">
+      </div>
+    `).join("")}
+    <div class="form-actions">
+      <button class="secondary-btn" id="manual-fx-cancel">取消</button>
+      <button class="primary-btn" id="manual-fx-save">儲存</button>
+    </div>
+  `);
+  document.getElementById("manual-fx-cancel").onclick = closeModal;
+  document.getElementById("manual-fx-save").onclick = async () => {
+    for (const c of currencies) {
+      const val = parseFloat(document.getElementById(`manual-fx-${c}`).value);
+      if (val > 0) await saveTripFxRate(c, val, true);
+    }
+    closeModal();
+    toast("已儲存手動匯率");
+  };
+}
+
+function renderExpenseFormModal(existing) {
+  if (existing && !canManageExpense(existing)) {
+    toast("你只能管理自己新增的明細");
+    return;
+  }
+  const members = state.trip.members;
+  const my = myMember();
+  const currencies = tripCurrencies();
+  const multiCurrency = currencies.length > 1;
+  const isEdit = !!existing;
+  let splitWith = existing ? [...existing.splitWith] : members.map((m) => m.id); // 預設全員分攤
+
+  openModal(isEdit ? "編輯消費" : "新增消費", `
+    <div class="form-row"><label>項目名稱</label><input type="text" id="exp-title" placeholder="例如：午餐" value="${isEdit ? escapeHtml(existing.title) : ""}"></div>
+    <div class="form-row" style="display:flex;gap:8px;">
+      <div style="flex:1;">
+        <label>金額</label>
+        <input type="number" id="exp-amount" min="0" step="1" placeholder="0" value="${isEdit ? Math.round(existing.amountCents) / 100 : ""}">
+      </div>
+      ${multiCurrency ? `
+        <div style="width:120px;">
+          <label>幣別</label>
+          <select id="exp-currency">
+            ${currencies.map((c) => `<option value="${c}" ${(isEdit ? existing.currency : "TWD") === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+          </select>
+        </div>
+      ` : `<input type="hidden" id="exp-currency" value="TWD">`}
+    </div>
+    ${multiCurrency ? `<p style="font-size:12px;color:var(--text-muted);margin-top:-6px;">選外幣的話，不用擔心匯率——先記下來，結算時會統一換算成台幣。</p>` : ""}
+    <div class="form-row">
+      <label>由誰先付款</label>
+      <select id="exp-payer">
+        ${members.map((m) => `<option value="${m.id}" ${(isEdit ? existing.payerId === m.id : my && m.id === my.id) ? "selected" : ""}>${escapeHtml(m.name)}</option>`).join("")}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>要跟誰分攤（可複選）</label>
+      <div class="checkbox-group" id="split-group">
+        ${members.map((m) => `<div class="checkbox-chip ${splitWith.includes(m.id) ? "checked" : ""}" data-id="${escapeHtml(m.id)}">${escapeHtml(m.name)}</div>`).join("")}
+      </div>
+    </div>
+    <div class="form-row"><label>日期</label><input type="date" id="exp-date" value="${isEdit ? escapeHtml(existing.date) : todayStr()}"></div>
+    <div class="form-row"><label>備註（選填）</label><input type="text" id="exp-note" value="${isEdit ? escapeHtml(existing.note || "") : ""}"></div>
+    <div class="form-actions">
+      ${isEdit ? `<button class="danger-btn" id="exp-delete" style="margin-right:auto;">刪除</button>` : ""}
+      <button class="secondary-btn" id="exp-cancel">取消</button>
+      <button class="primary-btn" id="exp-confirm">${isEdit ? "儲存" : "新增"}</button>
+    </div>
+  `);
+
+  document.querySelectorAll("#split-group .checkbox-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const id = chip.dataset.id;
+      if (splitWith.includes(id)) {
+        if (splitWith.length === 1) return toast("至少要有一人分攤");
+        splitWith = splitWith.filter((x) => x !== id);
+        chip.classList.remove("checked");
+      } else {
+        splitWith.push(id);
+        chip.classList.add("checked");
+      }
+    });
+  });
+
+  document.getElementById("exp-cancel").onclick = closeModal;
+  if (isEdit) {
+    document.getElementById("exp-delete").onclick = () => {
+      openConfirm("確定要刪除這筆消費紀錄嗎？", async () => {
+        closeModal();
+        await deleteExpense(existing.id);
+      });
+    };
+  }
+  document.getElementById("exp-confirm").onclick = async () => {
+    const title = document.getElementById("exp-title").value.trim();
+    const amount = parseFloat(document.getElementById("exp-amount").value);
+    const currency = document.getElementById("exp-currency").value;
+    const payerId = document.getElementById("exp-payer").value;
+    const date = document.getElementById("exp-date").value;
+    const note = document.getElementById("exp-note").value.trim();
+    if (!title) return toast("請輸入項目名稱");
+    if (!amount || amount <= 0) return toast("請輸入正確金額");
+    if (!splitWith.length) return toast("請至少選擇一位分攤者");
+
+    const amountCents = Math.round(amount * 100);
+    closeModal();
+
+    if (isEdit) {
+      await updateExpense(existing.id, { title, amountCents, currency, payerId, splitWith, date, note });
+    } else {
+      await addExpense({ title, amountCents, currency, payerId, splitWith, date, note });
+    }
+
+    // 如果是這趟行程第一次用到這個幣別，順手先查一次匯率（失敗也沒關係，結算頁隨時可以再查／手動輸入）
+    if (currency !== "TWD" && !tripFxRates()[currency]) {
+      refreshFxRate(currency);
+    }
+  };
+}
+
+
+// ------------------------------------------------------------
+// 貨幣設定（僅統籌人 owner 可操作）
+// ------------------------------------------------------------
+// ------------------------------------------------------------
+// 背景圖片設定（僅統籌人 owner 可操作；存在行程資料裡，大家看到的都一樣）
+// ------------------------------------------------------------
+function renderBackgroundSettingsModal() {
+  const currentUrl = state.trip.backgroundImageUrl || "";
+  const currentDim = state.trip.backgroundDim ?? 30;
+
+  openModal("背景圖片設定", `
+    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
+      設定整個行程頁面的背景圖片，貼上圖片網址即可（跟景點插圖一樣是用連結，不是上傳檔案）。這是存在行程資料裡的，所以同行的每個人打開這個行程都會看到同一張背景。
+    </p>
+    <div class="form-row">
+      <label>圖片網址</label>
+      <input type="text" id="bg-url-input" placeholder="https://..." value="${escapeHtml(currentUrl)}">
+    </div>
+    <div class="form-row">
+      <label>背景暗化程度（讓文字更好讀）</label>
+      <input type="range" id="bg-dim-input" min="0" max="80" step="5" value="${currentDim}" style="width:100%;">
+    </div>
+    <div id="bg-preview" style="height:120px;border-radius:var(--radius-sm);border:1px solid var(--border);background-size:cover;background-position:center;margin-bottom:6px;"></div>
+    <div class="form-actions">
+      <button class="danger-btn" id="bg-clear-btn">清除背景</button>
+      <button class="secondary-btn" id="bg-cancel-btn">取消</button>
+      <button class="primary-btn" id="bg-save-btn">儲存</button>
+    </div>
+  `);
+
+  const preview = document.getElementById("bg-preview");
+  const urlInput = document.getElementById("bg-url-input");
+  const dimInput = document.getElementById("bg-dim-input");
+  const updatePreview = () => {
+    const url = urlInput.value.trim();
+    const dim = Number(dimInput.value);
+    const image = cssImageUrl(url);
+    preview.style.backgroundImage = image === "none"
+      ? "none"
+      : `linear-gradient(rgba(0,0,0,${dim / 100}), rgba(0,0,0,${dim / 100})), ${image}`;
+  };
+  updatePreview();
+  urlInput.addEventListener("input", updatePreview);
+  dimInput.addEventListener("input", updatePreview);
+
+  document.getElementById("bg-cancel-btn").onclick = closeModal;
+  document.getElementById("bg-clear-btn").onclick = async () => {
+    await updateTripBackground("", 30);
+    closeModal();
+    toast("已清除背景圖片");
+  };
+  document.getElementById("bg-save-btn").onclick = async () => {
+    const url = urlInput.value.trim();
+    const dim = Number(dimInput.value);
+    const saved = await updateTripBackground(url, dim);
+    if (!saved) return;
+    closeModal();
+    toast(url ? "已更新背景圖片" : "已清除背景圖片");
+  };
+}
+
+function renderCurrencySettingsModal() {
+  let selected = new Set(tripCurrencies());
+  selected.add("TWD"); // 結算一律以台幣為準，所以永遠包含
+
+  openModal("貨幣設定", `
+    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
+      勾選這趟行程會用到的貨幣。新增消費時，只會列出這裡勾選的貨幣可以選。台幣是結算的基準幣別，會固定顯示。
+    </p>
+    <div class="checkbox-group" id="currency-checkbox-group">
+      ${CURRENCY_OPTIONS.map((c) => `
+        <div class="checkbox-chip ${selected.has(c.code) ? "checked" : ""} ${c.code === "TWD" ? "locked" : ""}" data-code="${c.code}">
+          ${escapeHtml(currencyLabel(c.code))}
+        </div>
+      `).join("")}
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:10px;">
+      非台幣消費會在新增當下，依「消費日期」自動查詢當天匯率換算成台幣一起記錄；若查詢失敗，會請新增消費的人手動輸入匯率。
+    </p>
+    <div class="form-actions">
+      <button class="secondary-btn" id="currency-cancel">取消</button>
+      <button class="primary-btn" id="currency-save">儲存</button>
+    </div>
+  `);
+  document.querySelectorAll("#currency-checkbox-group .checkbox-chip").forEach((chip) => {
+    if (chip.dataset.code === "TWD") return; // 台幣鎖定，不能取消
+    chip.addEventListener("click", () => {
+      const code = chip.dataset.code;
+      if (selected.has(code)) {
+        selected.delete(code);
+        chip.classList.remove("checked");
+      } else {
+        selected.add(code);
+        chip.classList.add("checked");
+      }
+    });
+  });
+  document.getElementById("currency-cancel").onclick = closeModal;
+  document.getElementById("currency-save").onclick = async () => {
+    await updateTripCurrencies(Array.from(selected));
+    closeModal();
+    toast("已更新貨幣設定");
+  };
+}
+
+// ------------------------------------------------------------
+// 管理成員與權限（僅統籌人 owner 可操作）
+// ------------------------------------------------------------
+
+return { renderExpensesPage, renderBackgroundSettingsModal, renderCurrencySettingsModal };
+}

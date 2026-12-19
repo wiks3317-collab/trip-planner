@@ -17,3 +17,14 @@
 - 前端：HTML / CSS / JavaScript（模組化拆分：行程、支出、願望清單各自獨立 store），部署於 GitHub Pages
 - 後端：Firebase（Firestore 即時同步、Google 登入、App Check），存取控制由 `firestore.rules` 把關，含管理員權限與高風險操作重新驗證
 - 另有管理後台（`admin.html`）供統籌管理所有行程
+
+## 開發
+
+- 程式結構：`app.js` 是主流程與組裝；畫面/功能模組拆在 `spot-ui.js`（天數/景點）、`expenses-ui.js`（記帳）、`travel-ui.js`（交通時間）、`sync-offline.js`（離線同步）、`appearance.js`（外觀），資料層在各 `*-store.js`。模組之間用依賴注入（factory 傳入共用 `state` 與回呼），不要新增全域變數。
+- Firebase JS SDK 由 gstatic CDN 以 ES module 載入，版本號寫在各檔案的 import URL 與 `sw.js` 的 `FIREBASE_BASE`，升級時要一起改並 bump `sw.js` 的 `LIB_CACHE`。
+
+### 發版流程
+
+1. 改完程式後跑 `node scripts/sync-version.mjs`（自動遞增版本；或 `node scripts/sync-version.mjs 21p40` 指定版本），一次同步所有 `?v=` 與 `sw.js` 的 `VERSION`。
+2. 跑 `node scripts/check.mjs` 與 `node --test` 確認全綠（CI 也會跑）。
+3. commit 後 push，GitHub Pages 部署完成即可；版本號有變，瀏覽器與 Service Worker 就會抓新檔。
