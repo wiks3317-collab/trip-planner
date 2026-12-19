@@ -364,7 +364,7 @@ function inviteStatusLabel(status) {
   return status === "revoked" ? "已撤銷" : status === "expired" ? "已過期" : "使用中";
 }
 function inviteCodeIsLegacy(code) { return String(code || "").length === 6; }
-function adminInviteUrl(code) { return `${window.location.origin}${window.location.pathname.replace(/admin\.html$/i, "index.html")}#/s/${code}`; }
+function adminInviteUrl(code) { return `${window.location.origin}${window.location.pathname.replace(/admin\.html$/i, "index.html")}?openExternalBrowser=1#/s/${code}`; }
 function parseAdminDatetimeLocal(value) { if (!value) return null; const d = new Date(value); return isNaN(d.getTime()) ? null : d; }
 function adminDatetimeValue(ts) {
   if (!ts) return "";
