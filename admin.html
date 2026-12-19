@@ -163,6 +163,14 @@
     body { padding: 8px 6px; }
     .admin-card { padding: 12px 10px; }
   }
+  /* v21p21：修正版面 —— 桌面版「操作」欄的 td 不能是 flex（會脫離表格），以及網址欄太寬把其他欄位擠成一個字一行 */
+  @media (min-width: 681px) {
+    .admin-table td.admin-row-actions { display: table-cell; }
+    .admin-table td.admin-row-actions > * { margin: 0 10px 4px 0; }
+  }
+  .admin-table td:first-child, .admin-table th:first-child { min-width: 96px; }
+  .admin-table td.admin-url-cell { white-space: normal; min-width: 240px; max-width: 340px; }
+  @media (max-width: 680px) { .admin-table td.admin-url-cell { max-width: none; } }
 </style>
 </head>
 <body>

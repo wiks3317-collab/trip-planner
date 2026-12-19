@@ -514,7 +514,7 @@ function renderAdminInviteLinksSection(trip, links, requests) {
           <td data-label="到期時間">${l.expiresAt ? fmtDate(l.expiresAt) : "永久"}</td>
           <td data-label="使用次數">${used}${l.maxUses ? ` / ${l.maxUses}（剩 ${remain}）` : "（無限制）"}</td>
           <td data-label="建立時間">${fmtDate(l.createdAt)}</td>
-          <td data-label="12 碼代碼"><code style="font-size:13px;letter-spacing:1.5px;">${escapeHtml(l.id)}</code><div class="admin-muted" style="font-size:11px;word-break:break-all;margin-top:4px;">${escapeHtml(adminInviteUrl(l.id))}</div></td>
+          <td class="admin-url-cell" data-label="12 碼代碼"><code style="font-size:13px;letter-spacing:1.5px;">${escapeHtml(l.id)}</code><div class="admin-muted" style="font-size:11px;word-break:break-all;margin-top:4px;">${escapeHtml(adminInviteUrl(l.id))}</div></td>
           <td data-label="操作" class="admin-row-actions">${adminCanEdit ? btn("invite-edit", "編輯", { code:l.id }) : ""}${adminCanEdit ? btn("invite-delete", legacy ? "刪除舊版" : "撤銷並刪除", { code:l.id }, true) : ""}</td>
         </tr>`;
       }).join("")}</tbody></table></div>`;
