@@ -8,7 +8,7 @@ import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, mountPlacePicker, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p23";
+} from "./travel.js?v=21p24";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -944,7 +944,9 @@ async function resolveTripShortCode(code) {
 // ------------------------------------------------------------
 // Firestore：行程（trip）
 // ------------------------------------------------------------
+let tripLoadSequence = 0;
 async function loadTrip(tripId) {
+  const loadSequence = ++tripLoadSequence;
   clearAllUnsub();
   state.tripId = tripId;
   state.trip = null;
@@ -959,10 +961,12 @@ async function loadTrip(tripId) {
   // 之後的即時監聽（onSnapshot）會用伺服器上的最新內容接手更新。
   let snap = null;
   try { snap = await getDocFromCache(tripRef); } catch { snap = null; }
+  if (loadSequence !== tripLoadSequence || state.tripId !== tripId) return;
   if (!snap || !snap.exists()) {
     try {
       snap = await getDoc(tripRef);
     } catch (err) {
+      if (loadSequence !== tripLoadSequence || state.tripId !== tripId) return;
       if (err?.code === "permission-denied") {
         stopContentSubscriptions();
         hideSpotPanel();
@@ -979,6 +983,7 @@ async function loadTrip(tripId) {
       return;
     }
   }
+  if (loadSequence !== tripLoadSequence || state.tripId !== tripId) return;
   if (!snap.exists()) {
     toast("找不到這個行程，連結可能有誤");
     navigate("");
@@ -993,6 +998,7 @@ async function loadTrip(tripId) {
   const tripSig = (o) => { try { return JSON.stringify(o); } catch { return String(Math.random()); } };
   let lastTripSig = tripSig(snap.data(SNAP_OPTS));
   state.unsub.trip = onSnapshot(tripRef, { includeMetadataChanges: true }, (s) => {
+    if (state.tripId !== tripId || loadSequence !== tripLoadSequence) return;
     noteServerState(s.metadata.fromCache);
     if (!s.exists()) return;
     const data = s.data(SNAP_OPTS);
@@ -1251,8 +1257,10 @@ async function renameTrip(name) {
 // ------------------------------------------------------------
 function subscribeDays() {
   clearUnsub("days");
-  const q = query(collection(db, "trips", state.tripId, "days"), orderBy("order", "asc"));
+  const tripId = state.tripId;
+  const q = query(collection(db, "trips", tripId, "days"), orderBy("order", "asc"));
   state.unsub.days = onSnapshot(q, (snap) => {
+    if (state.tripId !== tripId) return;
     state.days = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
     if ((!state.currentDayId || !state.days.find((d) => d.id === state.currentDayId)) && state.days.length) {
       state.currentDayId = state.days[0].id;
@@ -1320,8 +1328,10 @@ async function moveDay(idx, delta) {
 // ------------------------------------------------------------
 function subscribeSpots(dayId) {
   clearUnsub("spots");
-  const q = query(collection(db, "trips", state.tripId, "days", dayId, "spots"), orderBy("order", "asc"));
+  const tripId = state.tripId;
+  const q = query(collection(db, "trips", tripId, "days", dayId, "spots"), orderBy("order", "asc"));
   state.unsub.spots = onSnapshot(q, (snap) => {
+    if (state.tripId !== tripId || state.currentDayId !== dayId) return;
     state.spots = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
     if (state.tripSection === "itinerary" && !state.currentSpotId) {
       renderTripHome();
@@ -1437,8 +1447,10 @@ async function moveSpot(dayId, idx, delta) {
 function subscribeSpot(dayId, spotId) {
   clearUnsub("spot");
   clearUnsub("wishes");
-  const spotRef = doc(db, "trips", state.tripId, "days", dayId, "spots", spotId);
+  const tripId = state.tripId;
+  const spotRef = doc(db, "trips", tripId, "days", dayId, "spots", spotId);
   state.unsub.spot = onSnapshot(spotRef, (s) => {
+    if (state.tripId !== tripId || state.currentDayId !== dayId || state.currentSpotId !== spotId) return;
     if (!s.exists()) {
       toast("這個景點已被刪除");
       navigate(`#/trip/${state.tripId}/day/${dayId}`);
@@ -1447,8 +1459,9 @@ function subscribeSpot(dayId, spotId) {
     state.currentSpot = { id: s.id, ...s.data(SNAP_OPTS) };
     renderSpotPage();
   });
-  const wq = query(collection(db, "trips", state.tripId, "days", dayId, "spots", spotId, "wishes"), orderBy("createdAt", "desc"));
+  const wq = query(collection(db, "trips", tripId, "days", dayId, "spots", spotId, "wishes"), orderBy("createdAt", "desc"));
   state.unsub.wishes = onSnapshot(wq, (snap) => {
+    if (state.tripId !== tripId || state.currentDayId !== dayId || state.currentSpotId !== spotId) return;
     state.wishes = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
     renderSpotPage();
   });
@@ -1479,8 +1492,10 @@ async function deleteWish(dayId, spotId, wishId) {
 // ------------------------------------------------------------
 function subscribeExpenses() {
   clearUnsub("expenses");
-  const q = query(collection(db, "trips", state.tripId, "expenses"), orderBy("date", "asc"));
+  const tripId = state.tripId;
+  const q = query(collection(db, "trips", tripId, "expenses"), orderBy("date", "asc"));
   state.unsub.expenses = onSnapshot(q, (snap) => {
+    if (state.tripId !== tripId) return;
     state.expenses = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
     if (state.tripSection === "expenses") renderExpensesPage();
   });
@@ -2323,13 +2338,8 @@ function renderWelcome() {
       </div>
       <div class="welcome-hero-art" aria-hidden="true">✈️</div>
     </section>
-    <section class="dashboard-summary" aria-label="行程摘要">
-      <div class="dashboard-stat"><span>已加入行程</span><strong>${trips.length}</strong><small>趟旅行</small></div>
-      <div class="dashboard-stat"><span>快速開始</span><strong>＋</strong><small>建立新的旅行計畫</small></div>
-      <div class="dashboard-stat"><span>多人協作</span><strong>↗</strong><small>邀請夥伴一起規劃</small></div>
-    </section>
     ${trips.length ? `
-      <div class="dashboard-section-head"><div><span class="welcome-eyebrow">MY TRIPS</span><h3>我的旅行</h3></div><span>${trips.length} 個行程</span></div>
+      <div class="dashboard-section-head"><div><span class="welcome-eyebrow">MY TRIPS</span><h3>我的旅行</h3></div><span>目前已加入 ${trips.length} 趟行程</span></div>
       <div class="trip-dashboard-grid">
         ${trips.map((t, i) => `<button type="button" class="trip-dashboard-card" data-tripid="${escapeHtml(t.id)}"><span class="trip-card-index">TRIP ${String(i+1).padStart(2,"0")}</span><strong>${escapeHtml(t.name || "未命名行程")}</strong><span class="trip-card-open">開啟行程 <span aria-hidden="true">→</span></span></button>`).join("")}
       </div>
