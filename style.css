@@ -3,43 +3,43 @@
      預設＝淺色。「跟隨系統」在系統為深色時自動套用深色；其餘主題由 <html data-theme="..."> 決定；
      「自訂」由 JS 直接在 <html style> 寫入下列變數。 */
   color-scheme: light;
-  --bg: #ecefe9;
-  --card-bg: #fcfcfa;
-  --text: #1c2528;
-  --text-muted: #6b766f;
-  --border: #d3d8cf;
-  --surface-muted: #e3e8df;
-  --primary: #2a5b57;
+  --bg: #f4f5f6;
+  --card-bg: #ffffff;
+  --text: #20262b;
+  --text-muted: #75808a;
+  --border: #e4e7ea;
+  --surface-muted: #eceff1;
+  --primary: #3d6079;
   --on-primary: #ffffff;
-  --accent: #b4872e;
-  --danger: #b0443a;
+  --accent: #c8963e;
+  --danger: #b94a3f;
   /* 以下由上面的色彩自動推導，主題與自訂色盤都不用另外設定 */
   --primary-dark: color-mix(in srgb, var(--primary) 78%, var(--text));
   --danger-bg: color-mix(in srgb, var(--danger) 12%, var(--card-bg));
 
   /* ---- 字體：全站統一 Noto Sans TC ---- */
-  --font-heading: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-heading: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-body: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --base-font-size: 16px;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) {
     color-scheme: dark;
-    --bg: #141917; --card-bg: #1b2220; --text: #e6e9e4; --text-muted: #8c978f;
-    --border: #2b3430; --surface-muted: #232b28; --primary: #8cc0b5; --on-primary: #0f1a18;
-    --accent: #d2a24a; --danger: #ec6a64;
+    --bg: #13171a; --card-bg: #1a1f23; --text: #e5e9ec; --text-muted: #8a949c;
+    --border: #2a3136; --surface-muted: #232a2f; --primary: #8db4cf; --on-primary: #10171c;
+    --accent: #d9a441; --danger: #ec6a64;
   }
 }
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141917; --card-bg: #1b2220; --text: #e6e9e4; --text-muted: #8c978f;
-  --border: #2b3430; --surface-muted: #232b28; --primary: #8cc0b5; --on-primary: #0f1a18;
-  --accent: #d2a24a; --danger: #ec6a64;
+  --bg: #13171a; --card-bg: #1a1f23; --text: #e5e9ec; --text-muted: #8a949c;
+  --border: #2a3136; --surface-muted: #232a2f; --primary: #8db4cf; --on-primary: #10171c;
+  --accent: #d9a441; --danger: #ec6a64;
 }
 html[data-theme="sepia"] {
   color-scheme: light;
@@ -952,14 +952,3 @@ button:focus:not(:focus-visible) { outline: none; }
 /* v21p18：未登入時隱藏選單與工具列 */
 body.logged-out #menu-toggle-btn,
 body.logged-out #header-actions { display: none; }
-
-/* ===== v21p19：視覺調整（行程單的紙本感：襯線標題、細緻邊線、較小圓角）===== */
-#app-header { border-bottom: 2px solid var(--primary-dark); }
-#header-trip-name { font-weight: 700; letter-spacing: 0; }
-h1, h2, h3 { font-weight: 700; letter-spacing: 0.01em; }
-body { line-height: 1.6; }
-.card { border-radius: var(--radius-md); }
-.primary-btn, .secondary-btn, .danger-btn { letter-spacing: 0.03em; }
-.small-btn { border-radius: var(--radius-sm); }
-#current-member-badge { border-radius: var(--radius-sm); }
-.icon-btn { border-radius: var(--radius-sm); }
