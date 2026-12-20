@@ -20,12 +20,14 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p41"; // 設定值集中在 firebase-options.js
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p42"; // 設定值集中在 firebase-options.js
 
 // 用不同的 app 名稱（"admin"）初始化，避免萬一同一個瀏覽器分頁裡
 // 同時載入到一般頁面邏輯時互相干擾（正常情況下 admin.html 與
@@ -40,9 +42,21 @@ const db = getFirestore(adminApp);
 const auth = getAuth(adminApp);
 const googleProvider = new GoogleAuthProvider();
 
+// popup 被擋（App 內建瀏覽器）時改走 redirect；回來後取回結果，
+// onAuthStateChanged 會自然接手顯示後台。
+getRedirectResult(auth).catch(() => {});
+
 async function adminSignIn() {
-  const cred = await signInWithPopup(auth, googleProvider);
-  return cred.user;
+  try {
+    const cred = await signInWithPopup(auth, googleProvider);
+    return cred.user;
+  } catch (err) {
+    if (err.code === "auth/popup-blocked" || err.code === "auth/popup-closed-by-user") {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw err;
+  }
 }
 
 async function adminSignOut() {
