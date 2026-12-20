@@ -3,29 +3,29 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js?v=21p40";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p40";
-import { fetchExchangeRate } from "./currency.js?v=21p40";
-import { createExpenseStore } from "./expense-store.js?v=21p40";
-import { createItineraryStore } from "./itinerary-store.js?v=21p40";
-import { createWishStore } from "./wish-store.js?v=21p40";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p40";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p40";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js?v=21p41";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p41";
+import { fetchExchangeRate } from "./currency.js?v=21p41";
+import { createExpenseStore } from "./expense-store.js?v=21p41";
+import { createItineraryStore } from "./itinerary-store.js?v=21p41";
+import { createWishStore } from "./wish-store.js?v=21p41";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p41";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p41";
 import {
   THEME_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p40";
-import { createSyncOffline } from "./sync-offline.js?v=21p40";
-import { createTravelUi } from "./travel-ui.js?v=21p40";
-import { createSpotUi } from "./spot-ui.js?v=21p40";
-import { createExpensesUi } from "./expenses-ui.js?v=21p40";
-import { endpointFor } from "./travel.js?v=21p40";
-import { createSettingsUi } from "./settings-ui.js?v=21p40";
-import { createShareUi } from "./share-ui.js?v=21p40";
-import { createAuthUi } from "./auth-ui.js?v=21p40";
-import { createTripHomeUi } from "./trip-home-ui.js?v=21p40";
-import { createMembersUi } from "./members-ui.js?v=21p40";
+} from "./appearance.js?v=21p41";
+import { createSyncOffline } from "./sync-offline.js?v=21p41";
+import { createTravelUi } from "./travel-ui.js?v=21p41";
+import { createSpotUi } from "./spot-ui.js?v=21p41";
+import { createExpensesUi } from "./expenses-ui.js?v=21p41";
+import { endpointFor } from "./travel.js?v=21p41";
+import { createSettingsUi } from "./settings-ui.js?v=21p41";
+import { createShareUi } from "./share-ui.js?v=21p41";
+import { createAuthUi } from "./auth-ui.js?v=21p41";
+import { createTripHomeUi } from "./trip-home-ui.js?v=21p41";
+import { createMembersUi } from "./members-ui.js?v=21p41";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -250,6 +250,10 @@ function memberUids(member) {
   if (member?.uid && !values.includes(member.uid)) values.unshift(member.uid);
   return [...new Set(values.filter((uid) => typeof uid === "string" && uid.trim()))];
 }
+
+const ACCESS_REQUEST_NAME_MAX = 20;
+const NEW_MEMBER_EDITOR = "__new_editor__";
+const NEW_MEMBER_VIEWER = "__new_viewer__";
 
 // ------------------------------------------------------------
 // 外觀設定（顏色 / 字型 / 字級）— 存在裝置本機，套用到整個網頁
@@ -760,7 +764,6 @@ async function updateTripMembers(members, baseMembers = []) {
   });
 }
 
-const ACCESS_REQUEST_NAME_MAX = 20;
 // 回傳 true 代表申請已送出（或已有待審申請）。requestedName 是申請人自己填的名字／暱稱，給統籌人辨識用。
 async function createEditAccessRequest(requestedName) {
   const uid = currentUid();
@@ -844,8 +847,6 @@ async function deleteAccessRequests(requestIds) {
   return requestIds.length;
 }
 
-const NEW_MEMBER_EDITOR = "__new_editor__";
-const NEW_MEMBER_VIEWER = "__new_viewer__";
 // options.overrideCap：統籌人在畫面上確認「已達次數上限仍要核准」後，帶 true 重新呼叫一次。
 // 次數上限的判斷與遞增都在同一個 Transaction 內完成（見下方 shortlinkRef／mirrorRef），
 // 避免兩筆申請「同時」被核准時各自依據舊的 usedCount 誤判成「還沒到上限」而一起超額通過。
