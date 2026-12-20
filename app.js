@@ -3,29 +3,29 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js?v=21p39";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p39";
-import { fetchExchangeRate } from "./currency.js?v=21p39";
-import { createExpenseStore } from "./expense-store.js?v=21p39";
-import { createItineraryStore } from "./itinerary-store.js?v=21p39";
-import { createWishStore } from "./wish-store.js?v=21p39";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p39";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p39";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js?v=21p40";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p40";
+import { fetchExchangeRate } from "./currency.js?v=21p40";
+import { createExpenseStore } from "./expense-store.js?v=21p40";
+import { createItineraryStore } from "./itinerary-store.js?v=21p40";
+import { createWishStore } from "./wish-store.js?v=21p40";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p40";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p40";
 import {
   THEME_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p39";
-import { createSyncOffline } from "./sync-offline.js?v=21p39";
-import { createTravelUi } from "./travel-ui.js?v=21p39";
-import { createSpotUi } from "./spot-ui.js?v=21p39";
-import { createExpensesUi } from "./expenses-ui.js?v=21p39";
-import { endpointFor } from "./travel.js?v=21p39";
-import { createSettingsUi } from "./settings-ui.js?v=21p39";
-import { createShareUi } from "./share-ui.js?v=21p39";
-import { createAuthUi } from "./auth-ui.js?v=21p39";
-import { createTripHomeUi } from "./trip-home-ui.js?v=21p39";
-import { createMembersUi } from "./members-ui.js?v=21p39";
+} from "./appearance.js?v=21p40";
+import { createSyncOffline } from "./sync-offline.js?v=21p40";
+import { createTravelUi } from "./travel-ui.js?v=21p40";
+import { createSpotUi } from "./spot-ui.js?v=21p40";
+import { createExpensesUi } from "./expenses-ui.js?v=21p40";
+import { endpointFor } from "./travel.js?v=21p40";
+import { createSettingsUi } from "./settings-ui.js?v=21p40";
+import { createShareUi } from "./share-ui.js?v=21p40";
+import { createAuthUi } from "./auth-ui.js?v=21p40";
+import { createTripHomeUi } from "./trip-home-ui.js?v=21p40";
+import { createMembersUi } from "./members-ui.js?v=21p40";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -300,7 +300,7 @@ const {
   reorderSpotsByDrag, renderDaySelector, travelFailed, segId,
 } = createTravelUi({
   state, db, doc, writeBatch, toast, openModal, closeModal, canEditItinerary, isOffline,
-  placeBias, renderAddDayModal, renderTripHome, selectDay, moveDay, updateDayMeta, updateSpotMeta,
+  placeBias, renderAddDayModal, renderTripHome: (...a) => renderTripHome(...a), selectDay, moveDay, updateDayMeta, updateSpotMeta,
 });
 const {
   renderExpensesPage, renderBackgroundSettingsModal, renderCurrencySettingsModal,

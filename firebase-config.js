@@ -25,7 +25,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p39"; // 設定值集中在 firebase-options.js
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p40"; // 設定值集中在 firebase-options.js
 
 const app = initializeApp(firebaseConfig);
 
@@ -144,11 +144,24 @@ export async function googleSignIn() {
         const r = await signInWithCredential(auth, cred);
         return { user: r.user, linked: false, previousUid };
       }
+      if (err.code === "auth/popup-blocked" || err.code === "auth/popup-closed-by-user") {
+        // App 內建瀏覽器（LINE 等）常擋 popup，改走 redirect 流程
+        await linkWithRedirect(cur, googleProvider);
+        return { user: null, linked: false, previousUid: null, redirecting: true };
+      }
       throw err;
     }
   }
-  const r = await signInWithPopup(auth, googleProvider);
-  return { user: r.user, linked: false, previousUid: null };
+  try {
+    const r = await signInWithPopup(auth, googleProvider);
+    return { user: r.user, linked: false, previousUid: null };
+  } catch (err) {
+    if (err.code === "auth/popup-blocked" || err.code === "auth/popup-closed-by-user") {
+      await signInWithRedirect(auth, googleProvider);
+      return { user: null, linked: false, previousUid: null, redirecting: true };
+    }
+    throw err;
+  }
 }
 
 export async function appSignOut() {
