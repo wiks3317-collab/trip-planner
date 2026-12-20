@@ -1,12 +1,12 @@
 // 交通時間 UI：路段計算、交通列渲染、方式/航班/設定 modal、拖曳排序、天數選擇器。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml } from "./html-utils.js?v=21p38";
-import { placeToFields } from "./place-utils.js?v=21p38";
+import { escapeHtml } from "./html-utils.js?v=21p39";
+import { placeToFields } from "./place-utils.js?v=21p39";
 import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p38";
+} from "./travel.js?v=21p39";
 
 export function createTravelUi({ state, db, doc, writeBatch, toast, openModal, closeModal, canEditItinerary, isOffline, placeBias, renderAddDayModal, renderTripHome, selectDay, moveDay, updateDayMeta, updateSpotMeta }) {
 // v21p13：景點之間的交通時間（Google Routes API）
@@ -154,12 +154,12 @@ function openSegmentModeModal(dayId, segIndex) {
   const dm = dayDefaultMode(day);
   const btn = (val, label, active, extra = "") => `<button class="${active ? "primary-btn" : "secondary-btn"}" ${extra} data-set-mode="${val}">${label}</button>`;
   openModal("這一段的交通方式", `
-    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">${escapeHtml(from.title)} → ${escapeHtml(to.title)}</p>
+    <p class="u-font-size-13px u-color-var-text-muted u-margin-top-0">${escapeHtml(from.title)} → ${escapeHtml(to.title)}</p>
     <div class="mode-grid">
       ${SEGMENT_MODE_KEYS.map((k) => btn(k, `${TRAVEL_MODES[k].icon} ${TRAVEL_MODES[k].label}`, cur === k)).join("")}
     </div>
-    ${btn("", `跟隨本日預設（${TRAVEL_MODES[dm].icon} ${TRAVEL_MODES[dm].label}）`, !cur, 'style="width:100%;margin-top:8px;"')}
-    <p style="font-size:12px;color:var(--text-muted);margin:10px 0 0;">✨ 最佳方案：走路 ${BEST_WALK_MAX_SEC / 60} 分鐘內就用走路，否則比較開車與大眾運輸取最快的。🛵 騎機車只有部分國家／地區有資料。✈️ Google 沒有提供飛行時間，需要自己填。</p>
+    ${btn("", `跟隨本日預設（${TRAVEL_MODES[dm].icon} ${TRAVEL_MODES[dm].label}）`, !cur, 'class="u-width-100 u-margin-top-8px"')}
+    <p class="u-font-size-12px u-color-var-text-muted u-margin-10px-0-0">✨ 最佳方案：走路 ${BEST_WALK_MAX_SEC / 60} 分鐘內就用走路，否則比較開車與大眾運輸取最快的。🛵 騎機車只有部分國家／地區有資料。✈️ Google 沒有提供飛行時間，需要自己填。</p>
     <div class="form-actions"><button class="secondary-btn" id="seg-cancel">取消</button></div>
   `);
   document.getElementById("seg-cancel").onclick = closeModal;
@@ -179,13 +179,13 @@ function openFlightModal(dayId, segIndex) {
   const mn = from.travelManualToNext && from.travelManualToNext.toId === to.id ? from.travelManualToNext.seconds : 0;
   const h = Math.floor(mn / 3600), m = Math.round((mn % 3600) / 60);
   openModal("✈️ 飛行時間", `
-    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">${escapeHtml(from.title)} → ${escapeHtml(to.title)}</p>
-    <p style="font-size:12px;color:var(--text-muted);">Google 地圖沒有提供飛行時間的資料，請自己填（可參考航班時刻）。</p>
+    <p class="u-font-size-13px u-color-var-text-muted u-margin-top-0">${escapeHtml(from.title)} → ${escapeHtml(to.title)}</p>
+    <p class="u-font-size-12px u-color-var-text-muted">Google 地圖沒有提供飛行時間的資料，請自己填（可參考航班時刻）。</p>
     <div class="form-row">
       <label>時間</label>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input type="number" id="flt-h" min="0" max="48" value="${h}" style="width:80px;"> 小時
-        <input type="number" id="flt-m" min="0" max="59" value="${m}" style="width:80px;"> 分
+      <div class="u-display-flex u-gap-8px u-align-items-center">
+        <input type="number" id="flt-h" min="0" max="48" value="${h}" class="u-width-80px"> 小時
+        <input type="number" id="flt-m" min="0" max="59" value="${m}" class="u-width-80px"> 分
       </div>
     </div>
     <div class="form-actions">
@@ -212,10 +212,10 @@ function openTravelSettingsModal(dayId) {
   const dayMode = dayDefaultMode(day);
   const missing = () => state.spots.filter((s) => { const e = endpointFor(s); return !e || e.kind === "text"; });
   openModal("🧭 交通時間設定", `
-    ${TRAVEL_ENABLED ? "" : `<div class="readonly-banner" style="margin-bottom:12px;">尚未設定 Google Maps API 金鑰（maps-config.js），目前只能顯示已存在的資料。設定方式請看 README-交通時間.md。</div>`}
+    ${TRAVEL_ENABLED ? "" : `<div class="u-margin-bottom-12px readonly-banner">尚未設定 Google Maps API 金鑰（maps-config.js），目前只能顯示已存在的資料。設定方式請看 README-交通時間.md。</div>`}
     <div class="form-row">
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:15px;">
-        <input type="checkbox" id="travel-show" ${day.showTravel ? "checked" : ""} style="width:18px;height:18px;"> 在景點之間顯示交通時間（只影響「${escapeHtml(day.title)}」這一天）
+      <label class="u-display-flex u-align-items-center u-gap-8px u-cursor-pointer u-color-var-text u-font-size-15px">
+        <input type="checkbox" id="travel-show" ${day.showTravel ? "checked" : ""} class="u-width-18px u-height-18px"> 在景點之間顯示交通時間（只影響「${escapeHtml(day.title)}」這一天）
       </label>
     </div>
     <div class="form-row">
@@ -223,14 +223,14 @@ function openTravelSettingsModal(dayId) {
       <select id="travel-mode-select">
         ${DAY_MODE_KEYS.map((k) => `<option value="${k}"${k === dayMode ? " selected" : ""}>${TRAVEL_MODES[k].icon} ${TRAVEL_MODES[k].label}</option>`).join("")}
       </select>
-      <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">✨ 最佳方案：走路 ${BEST_WALK_MAX_SEC / 60} 分鐘內就用走路，否則比較開車與大眾運輸取最快的（每段最多呼叫 3 次 API）。每一段也可以單獨點交通時間改方式，包含飛機（需手動填時間）。大眾運輸會用景點的時間（需要本日有填日期）估算，未來的時間才會帶入。</p>
+      <p class="u-font-size-12px u-color-var-text-muted u-margin-6px-0-0">✨ 最佳方案：走路 ${BEST_WALK_MAX_SEC / 60} 分鐘內就用走路，否則比較開車與大眾運輸取最快的（每段最多呼叫 3 次 API）。每一段也可以單獨點交通時間改方式，包含飛機（需手動填時間）。大眾運輸會用景點的時間（需要本日有填日期）估算，未來的時間才會帶入。</p>
     </div>
     ${TRAVEL_ENABLED ? `
     <div class="form-row">
       <label>座標</label>
       <button class="secondary-btn full-width" id="travel-autofill-btn">📍 自動補齊本日景點座標（${missing().length} 個尚未指定地點）</button>
-      <div id="travel-autofill-result" style="font-size:12px;color:var(--text-muted);margin-top:6px;white-space:pre-wrap;"></div>
-      <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">會優先使用舊資料裡地圖「完整網址」的座標，其次用景點名稱搜尋。自動比對的結果請到各景點的「編輯」確認；沒指定地點的景點，交通時間會用名稱搜尋（標示 ≈）。</p>
+      <div id="travel-autofill-result" class="u-font-size-12px u-color-var-text-muted u-margin-top-6px u-white-space-pre-wrap"></div>
+      <p class="u-font-size-12px u-color-var-text-muted u-margin-6px-0-0">會優先使用舊資料裡地圖「完整網址」的座標，其次用景點名稱搜尋。自動比對的結果請到各景點的「編輯」確認；沒指定地點的景點，交通時間會用名稱搜尋（標示 ≈）。</p>
     </div>` : ""}
     <div class="form-actions">
       <button class="secondary-btn" id="travel-cancel">取消</button>
@@ -379,7 +379,7 @@ function renderDaySelectSheet() {
         </div>
       `).join("")}
     </div>
-    ${canEdit ? `<button class="secondary-btn full-width" id="sheet-add-day-btn" style="margin-top:10px;">＋ 新增天數</button>` : ""}
+    ${canEdit ? `<button class="u-margin-top-10px secondary-btn full-width" id="sheet-add-day-btn">＋ 新增天數</button>` : ""}
   `);
   document.querySelectorAll("#modal-box [data-nav]").forEach((el) => {
     el.addEventListener("click", () => {

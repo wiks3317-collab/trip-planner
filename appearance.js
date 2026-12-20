@@ -1,6 +1,6 @@
 // 外觀設定：主題預設、自訂色票、字體大小、行程背景圖。
 // 自 app.js 拆出（原 510–625 行），行為不變。
-import { cssImageUrl } from "./html-utils.js?v=21p38";
+import { cssImageUrl } from "./html-utils.js?v=21p39";
 
 export const LS_APPEARANCE = "tp_appearance";
 export const LS_CUSTOM_PALETTE = "tp_custom_palette";

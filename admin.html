@@ -1,184 +1,27 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8" />
+<meta charset="UTF-8"/>
 <!-- v21p30：CSP 縱深防禦。若日後新增外部資源被擋，請看瀏覽器主控台的 CSP 錯誤並在此放行；緊急時可整行移除。 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://cdn.jsdelivr.net https://*.currency-api.pages.dev https://www.google.com; frame-src https://www.google.com https://recaptcha.google.com https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet" />
-<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://cdn.jsdelivr.net https://*.currency-api.pages.dev https://www.google.com; frame-src https://www.google.com https://recaptcha.google.com https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet"/>
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet"/>
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex"/>
 <title>管理後台 · 旅行行程規劃工具</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%9B%A0%EF%B8%8F</text></svg>" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script src="theme-init.js?v=21p38"></script>
-<link rel="stylesheet" href="style.css?v=21p38" />
-<style>
-  /* 只給 admin.html 用的版面樣式，不會影響 style.css 原本給一般頁面用的規則 */
-  html, body { max-width: 100%; }
-  body { padding: 24px 16px; overflow-x: hidden; }
-  #admin-root { max-width: 900px; margin: 0 auto; }
-  .admin-card {
-    background: var(--card-bg, #fff);
-    border: 1px solid var(--border, #DCE3DC);
-    border-radius: var(--radius-md, 10px);
-    padding: 24px 28px;
-    max-width: 100%;
-    overflow-x: hidden; /* 卡片本身絕不橫向溢出，內部個別表格自己捲動 */
-  }
-  /* 任何比卡片寬的內容（表格、長 UID／行程 ID）都在自己的容器內橫向捲動，
-     而不是把整個白色卡片撐寬，這是手機版清單「超出白色方格」的主因。 */
-  .admin-table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 16px; }
-  .admin-table-scroll .admin-table { margin-top: 0; }
-  .admin-card code { word-break: break-all; }
-  .admin-card h1 { margin: 0 0 8px; font-size: 20px; }
-  .admin-muted { color: var(--text-muted, #5C6A61); font-size: 14px; line-height: 1.6; }
-  .admin-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
-  .admin-primary-btn, .admin-secondary-btn {
-    font: inherit; cursor: pointer; border-radius: var(--radius-sm, 6px); padding: 10px 16px; font-weight: 600;
-  }
-  .admin-primary-btn { background: var(--primary, #0E6B64); color: var(--on-primary, #fff); border: none; margin-top: 12px; }
-  .admin-primary-btn:hover { background: var(--primary-dark, #0A5450); }
-  .admin-secondary-btn { background: var(--card-bg, #fff); color: var(--text, #1C2420); border: 1px solid var(--border, #DCE3DC); }
-  .admin-secondary-btn:hover { border-color: var(--primary, #0E6B64); }
-  .admin-uid-box {
-    font-family: monospace; background: var(--bg, #EEF3F0); border: 1px solid var(--border, #DCE3DC);
-    border-radius: 8px; padding: 10px 12px; margin: 8px 0 16px; word-break: break-all; font-size: 13px;
-  }
-  /* 表格清單的版面邏輯：
-     - 平板／桌面（寬度足夠）：正常表格；如果內容還是比容器寬，.admin-table-scroll 讓表格本身可以左右滑動，
-       不會撐開外面的白色卡片。
-     - 手機（窄螢幕）：改成「一列一張卡片」的直式排列（每個欄位變成一行 標籤：內容），
-       這樣完全不需要左右滑動就能看到所有欄位，比橫向捲動更容易閱讀。 */
-  .admin-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
-  .admin-table th, .admin-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border, #E4E7EA); white-space: nowrap; }
-  .admin-table td:first-child, .admin-table th:first-child { white-space: normal; }
-
-  @media (max-width: 680px) {
-    .admin-table-scroll { overflow-x: visible; }
-    .admin-table { min-width: 0; width: 100%; }
-    .admin-table thead {
-      position: absolute; width: 1px; height: 1px; overflow: hidden;
-      clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; margin: -1px;
-    }
-    .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; }
-    .admin-table tr {
-      border: 1px solid var(--border, #DCE3DC); border-radius: 10px;
-      padding: 4px 12px; margin-bottom: 10px;
-    }
-    .admin-table td {
-      border: none; border-bottom: 1px solid var(--border, #E4E7EA);
-      padding: 8px 0; white-space: normal; text-align: right;
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-    }
-    .admin-table td:last-child { border-bottom: none; }
-    .admin-table td::before {
-      content: attr(data-label); font-weight: 600; color: var(--text-muted, #5C6A61);
-      text-align: left; flex-shrink: 0;
-    }
-    .admin-table td:empty { display: none; }
-    .admin-table td.admin-row-actions { justify-content: flex-end; }
-    .admin-table td.admin-row-actions::before { content: none; }
-  }
-  .admin-link { color: var(--primary-dark, #0A5450); font-weight: 600; text-decoration: none; }
-  .admin-link:hover { text-decoration: underline; }
-  code { font-family: monospace; }
-  .hidden { display: none !important; }
-
-  /* v21p30：主題——表單欄位跟著主題變色；右下角 🎨 外觀按鈕與面板 */
-  #admin-root input, #admin-root select, #admin-root textarea { background: var(--card-bg); color: var(--text); }
-  #admin-theme-btn {
-    position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 44px; height: 44px; border-radius: 50%;
-    border: 1px solid var(--border); background: var(--card-bg); font-size: 20px; cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.22);
-  }
-  #admin-theme-panel {
-    position: fixed; right: 16px; bottom: 68px; z-index: 60; width: 340px; max-width: calc(100vw - 32px);
-    max-height: 70vh; overflow-y: auto; padding: 14px; background: var(--card-bg); color: var(--text);
-    border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,0.28);
-  }
-  .admin-theme-title { font-weight: 700; margin-bottom: 8px; }
-  #admin-theme-panel .secondary-btn { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); }
-
-  /* 行程摘要清單：狀態徽章、操作按鈕 */
-  .admin-row-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .admin-link-btn {
-    font: inherit; cursor: pointer; background: none; border: none; padding: 0;
-    color: var(--primary-dark, #0A5450); font-weight: 600; text-decoration: underline;
-  }
-  .admin-link-btn.admin-danger { color: var(--danger, #B3402A); }
-  .admin-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
-  .admin-badge-active { background: color-mix(in srgb, var(--primary, #0E6B64) 15%, var(--card-bg, #fff)); color: var(--primary-dark, #0A5450); }
-  .admin-badge-disabled { background: var(--danger-bg, #F6E3DE); color: var(--danger, #B3402A); }
-
-  /* 行程內容唯讀檢視 */
-  .admin-section-title { margin: 24px 0 8px; font-size: 17px; }
-  .admin-day-block { border: 1px solid var(--border, #DCE3DC); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
-  .admin-day-block h3 { margin: 0 0 6px; font-size: 15px; }
-  .admin-spot-block { margin: 10px 0 0 12px; padding: 8px 0 8px 12px; border-left: 2px solid var(--border, #DCE3DC); }
-  .admin-spot-block h4 { margin: 0 0 4px; font-size: 14px; }
-  .admin-blocks { font-size: 13px; color: var(--text, #1C2420); margin: 4px 0; }
-  .admin-block-text { white-space: pre-wrap; margin: 4px 0; }
-  .admin-block-image img { max-width: 220px; border-radius: 6px; display: block; margin: 4px 0; }
-  .admin-block-table table { border-collapse: collapse; font-size: 12px; }
-  .admin-block-table th, .admin-block-table td { border: 1px solid var(--border, #DCE3DC); padding: 4px 6px; }
-  .admin-wishes { margin-top: 6px; }
-  .admin-wish { background: var(--bg, #EEF3F0); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; word-break: break-word; }
-  .admin-wish-meta { color: var(--text-muted, #5C6A61); font-size: 12px; margin-bottom: 2px; }
-
-  /* 手機版：縮小外圍留白與字體，讓表格捲動區更明顯是「可以左右滑」而不是版面跑掉 */
-  @media (max-width: 600px) {
-    body { padding: 12px 8px; }
-    .admin-card { padding: 16px 14px; border-radius: 10px; }
-    .admin-card h1 { font-size: 18px; }
-    .admin-table th, .admin-table td { padding: 8px; font-size: 13px; }
-    #admin-search { min-width: 0 !important; flex: 1 1 100% !important; }
-    #admin-filter { flex: 1 1 100% !important; }
-  }
-
-  /* v21p30：北歐簡約風（與主網頁、stock.html 一致） */
-  .admin-card h1 { font-weight: 600; letter-spacing: -0.01em; }
-  .admin-table th { color: var(--text-muted); font-weight: 500; font-size: 12px; }
-  .admin-table tbody tr:hover td { background: color-mix(in srgb, var(--text) 3%, transparent); }
-  #admin-theme-btn { border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
-  #admin-theme-panel { border-radius: var(--radius-md, 10px); box-shadow: 0 8px 32px rgba(0,0,0,0.14); }
-  .admin-card button:focus-visible, .admin-card a:focus-visible, #admin-theme-btn:focus-visible { outline: 2px solid var(--primary, #3d6079); outline-offset: 2px; }
-
-  /* v21p30：緊湊版面（減少四周留白，內容欄加寬；只改間距不改配色） */
-  body { padding: 12px 10px; }
-  #admin-root { max-width: 1200px; }
-  .admin-card { padding: 16px 18px; }
-  .admin-table-scroll { margin-top: 10px; }
-  .admin-table th, .admin-table td { padding: 6px 8px; }
-  .admin-uid-box { margin: 6px 0 10px; }
-  .admin-primary-btn { margin-top: 8px; }
-  .admin-section-title { margin: 16px 0 6px; }
-  .admin-day-block { padding: 8px 10px; margin-bottom: 8px; }
-  .admin-spot-block { margin: 8px 0 0 8px; padding: 6px 0 6px 10px; }
-  .admin-wish { padding: 6px 8px; margin-bottom: 4px; }
-  #admin-theme-btn { right: 12px; bottom: 12px; }
-  #admin-theme-panel { right: 12px; bottom: 64px; padding: 10px; }
-  @media (max-width: 600px) {
-    body { padding: 8px 6px; }
-    .admin-card { padding: 12px 10px; }
-  }
-  /* v21p30：修正版面 —— 桌面版「操作」欄的 td 不能是 flex（會脫離表格），以及網址欄太寬把其他欄位擠成一個字一行 */
-  @media (min-width: 681px) {
-    .admin-table td.admin-row-actions { display: table-cell; }
-    .admin-table td.admin-row-actions > * { margin: 0 10px 4px 0; }
-  }
-  .admin-table td:first-child, .admin-table th:first-child { min-width: 96px; }
-  .admin-table td.admin-url-cell { white-space: normal; min-width: 240px; max-width: 340px; }
-  @media (max-width: 680px) { .admin-table td.admin-url-cell { max-width: none; } }
-</style>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%9B%A0%EF%B8%8F</text></svg>"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="theme-init.js?v=21p39"></script>
+<link rel="stylesheet" href="style.css?v=21p39"/>
+<link rel="stylesheet" href="admin.css?v=21p39"/>
 </head>
 <body>
   <main id="admin-root" aria-label="管理後台"></main>
   <div id="admin-live" class="hidden" role="status" aria-live="polite"></div>
-  <noscript><p style="text-align:center;padding:24px;">管理後台需要啟用 JavaScript 才能使用。</p></noscript>
-  <script src="admin-theme.js?v=21p38"></script>
-  <script src="admin-boot.js?v=21p38"></script>
+  <noscript><p class="u-text-align-center u-padding-24px">管理後台需要啟用 JavaScript 才能使用。</p></noscript>
+  <script src="admin-theme.js?v=21p39"></script>
+  <script src="admin-boot.js?v=21p39"></script>
 </body>
 </html>

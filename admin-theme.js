@@ -85,16 +85,14 @@
       '<div class="admin-theme-title">色彩主題</div>' +
       '<div class="theme-swatch-grid" id="admin-theme-grid">' +
       THEMES.map(function (t) {
-        var dot = t[0] === "custom"
-          ? "background:conic-gradient(#e5484d,#f5a524,#46a758,#2bb3d9,#8e4ec6,#e5484d);"
-          : "background:linear-gradient(135deg," + t[2] + " 50%," + t[3] + " 50%);";
-        return '<button type="button" class="theme-swatch" data-theme="' + t[0] + '"><span class="theme-swatch-dot" style="' + dot + '"></span><span class="theme-swatch-label">' + t[1] + "</span></button>";
+        var dotCls = t[0] === "custom" ? " theme-swatch-dot-custom" : "";
+        return '<button type="button" class="theme-swatch" data-theme="' + t[0] + '"><span class="theme-swatch-dot' + dotCls + '" data-c1="' + (t[2] || "") + '" data-c2="' + (t[3] || "") + '"></span><span class="theme-swatch-label">' + t[1] + "</span></button>";
       }).join("") +
       "</div>" +
       '<div class="palette-editor hidden" id="admin-palette-editor">' +
       '<p class="palette-hint">點色塊挑選顏色，畫面會即時變化。</p><div class="palette-grid">' +
       FIELDS.map(function (f) { return '<label class="palette-item"><input type="color" data-key="' + f[0] + '"><span>' + f[2] + "</span></label>"; }).join("") +
-      '</div><div class="form-actions" style="margin-top:12px;justify-content:flex-start;gap:8px;">' +
+      '</div><div class="u-margin-top-12px u-justify-content-flex-start u-gap-8px form-actions">' +
       '<select id="admin-palette-base" aria-label="以哪個主題為起點">' +
       THEMES.filter(function (t) { return t[0] !== "custom"; }).map(function (t) { return '<option value="' + t[0] + '">' + t[1] + "</option>"; }).join("") +
       '</select><button type="button" class="secondary-btn" id="admin-palette-copy">以此主題為起點</button>' +
@@ -102,6 +100,9 @@
     document.body.appendChild(btn);
     document.body.appendChild(panel);
 
+    panel.querySelectorAll(".theme-swatch-dot[data-c1]").forEach(function (dot) {
+      if (dot.dataset.c1) dot.style.background = "linear-gradient(135deg," + dot.dataset.c1 + " 50%," + dot.dataset.c2 + " 50%)";
+    });
     var editor = panel.querySelector("#admin-palette-editor");
     var paletteAtOpen = loadPalette();
     function syncPickers(p) { editor.querySelectorAll('input[type="color"]').forEach(function (i) { i.value = p[i.dataset.key]; }); }

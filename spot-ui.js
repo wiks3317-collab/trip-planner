@@ -1,8 +1,8 @@
 // 天數/景點 UI：確認框、時間欄位、天數與景點 modal、內容區塊編輯、景點頁、願望編輯。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p38";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p38";
-import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p38";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p39";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p39";
+import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p39";
 
 export function createSpotUi({ state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary, isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref, spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks, deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish, loadMoreWishes }) {
 function openConfirm(message, onConfirm) {
@@ -156,7 +156,7 @@ function renderContentBlocks(container, blocks, { editable, onChange }) {
   `;
   const renderEl = container.querySelector("#blocks-render");
   if (!list.length) {
-    renderEl.innerHTML = editable ? "" : `<div class="empty-hint" style="padding:10px 0;">尚無內容</div>`;
+    renderEl.innerHTML = editable ? "" : `<div class="u-padding-10px-0 empty-hint">尚無內容</div>`;
   } else {
     renderEl.innerHTML = list.map((b, i) => `
       <div class="content-block" data-idx="${i}">
@@ -210,7 +210,7 @@ function renderBlockEditModal(type, existing, onSave) {
     bodyHtml = `
       <div class="form-row"><label>圖片網址</label><input type="text" id="blk-url" placeholder="https://..." value="${escapeHtml(existing?.url || "")}"></div>
       <div class="form-row"><label>圖片說明（選填）</label><input type="text" id="blk-caption" value="${escapeHtml(existing?.caption || "")}"></div>
-      ${safeMediaUrl(existing?.url) ? `<img src="${escapeHtml(safeMediaUrl(existing.url))}" referrerpolicy="no-referrer" style="max-width:100%;border-radius:8px;margin-bottom:8px;">` : ""}
+      ${safeMediaUrl(existing?.url) ? `<img src="${escapeHtml(safeMediaUrl(existing.url))}" referrerpolicy="no-referrer" class="u-max-width-100 u-border-radius-8px u-margin-bottom-8px">` : ""}
     `;
   } else if (type === "table") {
     const rows = existing?.rows || [["欄位1", "欄位2"], ["", ""]];
@@ -218,7 +218,7 @@ function renderBlockEditModal(type, existing, onSave) {
       <div class="form-row">
         <label>表格內容（第一列為標題列）</label>
         <div id="table-editor"></div>
-        <div style="display:flex;gap:6px;margin-top:6px;">
+        <div class="u-display-flex u-gap-6px u-margin-top-6px">
           <button class="secondary-btn small-btn" id="add-row-btn">＋ 新增列</button>
           <button class="secondary-btn small-btn" id="add-col-btn">＋ 新增欄</button>
         </div>
@@ -240,9 +240,9 @@ function renderBlockEditModal(type, existing, onSave) {
     const renderTableEditor = () => {
       const rows = window.__tmpTableRows;
       const editorEl = document.getElementById("table-editor");
-      editorEl.innerHTML = `<table style="border-collapse:collapse;width:100%;">${rows.map((row, ri) => `
-        <tr>${row.map((cell, ci) => `<td style="border:1px solid var(--border);padding:2px;"><input type="text" data-r="${ri}" data-c="${ci}" value="${escapeHtml(cell)}" style="width:100%;border:none;padding:6px;font-size:13px;"></td>`).join("")}
-        <td><button class="icon-btn del-row-btn" data-r="${ri}" style="font-size:13px;">✕</button></td></tr>
+      editorEl.innerHTML = `<table class="u-border-collapse-collapse u-width-100">${rows.map((row, ri) => `
+        <tr>${row.map((cell, ci) => `<td class="u-border-1px-solid-var-border u-padding-2px"><input type="text" data-r="${ri}" data-c="${ci}" value="${escapeHtml(cell)}" class="u-width-100 u-border-none u-padding-6px u-font-size-13px"></td>`).join("")}
+        <td><button class="u-font-size-13px icon-btn del-row-btn" data-r="${ri}">✕</button></td></tr>
       `).join("")}</table>`;
       editorEl.querySelectorAll("input").forEach((inp) => {
         inp.addEventListener("input", () => {
@@ -306,13 +306,13 @@ function renderSpotPage() {
   root.innerHTML = `
     <div class="breadcrumb">${escapeHtml(day.title)} › ${escapeHtml(spot.title)}</div>
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div class="u-display-flex u-justify-content-space-between u-align-items-center">
         <div>
-          <div style="font-weight:700;font-size:17px;">${escapeHtml(spot.title)}</div>
-          ${spot.time ? `<div style="color:var(--text-muted);font-size:13px;margin-top:2px;">🕒 ${escapeHtml(spot.time)}</div>` : ""}
+          <div class="u-font-weight-700 u-font-size-17px">${escapeHtml(spot.title)}</div>
+          ${spot.time ? `<div class="u-color-var-text-muted u-font-size-13px u-margin-top-2px">🕒 ${escapeHtml(spot.time)}</div>` : ""}
         </div>
         ${canEdit ? `
-          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <div class="u-display-flex u-gap-6px u-flex-wrap-wrap u-justify-content-flex-end">
             <button class="secondary-btn small-btn" id="edit-spot-meta-btn">編輯</button>
             <button class="secondary-btn small-btn" id="copy-spot-meta-btn">📋 複製</button>
             <button class="secondary-btn small-btn" id="move-spot-meta-btn">🚚 搬移</button>
@@ -323,25 +323,25 @@ function renderSpotPage() {
         const href = spotMapViewHref(spot);
         const hasPlace = typeof spot.lat === "number" && typeof spot.lng === "number";
         const placeLine = hasPlace && (spot.placeName || spot.placeAddress)
-          ? `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">地點：${escapeHtml(spot.placeName || "")}${spot.placeAddress ? `（${escapeHtml(spot.placeAddress)}）` : ""}${spot.placeSource === "auto" && canEdit ? " · 自動比對，請按「編輯」確認是否正確" : ""}</div>`
+          ? `<div class="u-font-size-12px u-color-var-text-muted u-margin-top-6px">地點：${escapeHtml(spot.placeName || "")}${spot.placeAddress ? `（${escapeHtml(spot.placeAddress)}）` : ""}${spot.placeSource === "auto" && canEdit ? " · 自動比對，請按「編輯」確認是否正確" : ""}</div>`
           : "";
-        return href ? `<a class="secondary-btn small-btn" href="${escapeHtml(href)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;margin-top:10px;text-decoration:none;">📍 在 Google 地圖上查看</a>${placeLine}` : "";
+        return href ? `<a class="u-display-inline-flex u-align-items-center u-gap-4px u-margin-top-10px u-text-decoration-none secondary-btn small-btn" href="${escapeHtml(href)}" target="_blank" rel="noopener">📍 在 Google 地圖上查看</a>${placeLine}` : "";
       })()}
-      <div id="spot-blocks" style="margin-top:12px;"></div>
+      <div id="spot-blocks" class="u-margin-top-12px"></div>
     </div>
 
     <div class="section-title">💭 許願池</div>
     <div class="card">
-      <p style="color:var(--text-muted);font-size:13px;margin-top:0;">大家都可以在這裡留言，寫下想去的地方、想吃的東西，也可以貼圖片連結分享照片（不限權限）</p>
-      <div class="form-row" style="display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;gap:8px;">
-          <input type="text" id="wish-input" placeholder="想去...想吃..." style="flex:1;">
+      <p class="u-color-var-text-muted u-font-size-13px u-margin-top-0">大家都可以在這裡留言，寫下想去的地方、想吃的東西，也可以貼圖片連結分享照片（不限權限）</p>
+      <div class="u-display-flex u-flex-direction-column u-gap-6px form-row">
+        <div class="u-display-flex u-gap-8px">
+          <input type="text" id="wish-input" placeholder="想去...想吃..." class="u-flex-1">
           <button class="secondary-btn small-btn" id="wish-img-toggle" title="附上圖片連結">🖼️</button>
           <button class="secondary-btn small-btn" id="wish-map-toggle" title="附上地標">📍 地標</button>
           <button class="primary-btn" id="wish-submit">送出</button>
         </div>
-        <input type="text" id="wish-image-input" placeholder="圖片網址（選填，貼上圖片連結）" style="display:none;">
-        <div id="wish-map-fields" style="display:none;flex-direction:column;gap:6px;">
+        <input type="text" id="wish-image-input" placeholder="圖片網址（選填，貼上圖片連結）" class="u-display-none">
+        <div id="wish-map-fields" class="u-display-none u-flex-direction-column u-gap-6px">
           <input type="text" id="wish-map-link-input" placeholder="Google 地圖連結（例如 https://maps.app.goo.gl/3yRm2VmBV6d4LFRN8）">
           <input type="text" id="wish-map-address-input" placeholder="地址／地點（沒填連結的話，會用這個關鍵字搜尋）">
         </div>
@@ -389,9 +389,9 @@ function renderSpotPage() {
         <div class="wish-author">${escapeHtml(w.authorName)}</div>
         ${w.text ? `<div class="wish-text">${escapeHtml(w.text)}</div>` : ""}
         ${safeMediaUrl(w.imageUrl) ? `<div class="wish-image"><img src="${escapeHtml(safeMediaUrl(w.imageUrl))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : ""}
-        ${mapHref ? `<div class="wish-image"><a href="${escapeHtml(mapHref)}" target="_blank" rel="noopener" style="color:var(--accent);font-size:13px;text-decoration:none;">📍 在 Google 地圖上查看</a></div>` : ""}
+        ${mapHref ? `<div class="wish-image"><a href="${escapeHtml(mapHref)}" target="_blank" rel="noopener" class="u-color-var-accent u-font-size-13px u-text-decoration-none">📍 在 Google 地圖上查看</a></div>` : ""}
         <div class="wish-time">${fmtDateTime(w.createdAt)}
-          ${(my && (w.authorId === my.id || isOwner())) ? `<span class="edit-wish-btn" data-wishid="${escapeHtml(w.id)}" style="color:var(--accent);cursor:pointer;margin-left:8px;">編輯</span><span class="del-wish-btn" data-wishid="${escapeHtml(w.id)}" style="color:var(--danger);cursor:pointer;margin-left:8px;">刪除</span>` : ""}
+          ${(my && (w.authorId === my.id || isOwner())) ? `<span class="u-color-var-accent u-cursor-pointer u-margin-left-8px edit-wish-btn" data-wishid="${escapeHtml(w.id)}">編輯</span><span class="u-color-var-danger u-cursor-pointer u-margin-left-8px del-wish-btn" data-wishid="${escapeHtml(w.id)}">刪除</span>` : ""}
         </div>
       </div>
     `;
@@ -486,19 +486,19 @@ function renderSpotDayPickerModal(sourceDayId, spot, mode) {
   const otherDays = state.days.filter((d) => d.id !== sourceDayId);
   const sameDay = state.days.find((d) => d.id === sourceDayId);
   const dayRow = (d) => `
-    <div class="card spot-item" data-pick-dayid="${escapeHtml(d.id)}" style="cursor:pointer;">
-      <div class="spot-title" style="flex:1;">${escapeHtml(d.title)}${d.date ? `<span style="color:var(--text-muted);font-weight:400;font-size:12.5px;"> ・ ${escapeHtml(d.date)}</span>` : ""}</div>
+    <div class="u-cursor-pointer card spot-item" data-pick-dayid="${escapeHtml(d.id)}">
+      <div class="u-flex-1 spot-title">${escapeHtml(d.title)}${d.date ? `<span class="u-color-var-text-muted u-font-weight-400 u-font-size-12-5px"> ・ ${escapeHtml(d.date)}</span>` : ""}</div>
       <div>›</div>
     </div>`;
   openModal(`${isMove ? "搬移" : "複製"}「${escapeHtml(spot.title)}」到...`, `
-    <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
+    <p class="u-font-size-13px u-color-var-text-muted u-margin-top-0">
       ${isMove
         ? "選一個天數，會把這個景點（含內容、地圖設定與許願池留言）搬過去，原本天數底下就不會再有這個景點。"
         : "選一個天數，會把這個景點（含內容與地圖設定）複製過去，原本的不會受影響；許願池留言不會一起複製。"}
     </p>
-    <div style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow-y:auto;">
+    <div class="u-display-flex u-flex-direction-column u-gap-8px u-max-height-50vh u-overflow-y-auto">
       ${otherDays.length ? otherDays.map(dayRow).join("") : `<div class="empty-hint">目前沒有其他天數可以${isMove ? "搬" : "複製"}過去</div>`}
-      ${(!isMove && sameDay) ? `<div style="border-top:1px solid var(--border);margin-top:4px;padding-top:8px;">${dayRow(sameDay)}<div style="font-size:12px;color:var(--text-muted);margin-top:-4px;">↑ 複製一份到同一天（例如同一個地方要去兩次）</div></div>` : ""}
+      ${(!isMove && sameDay) ? `<div class="u-border-top-1px-solid-var-border u-margin-top-4px u-padding-top-8px">${dayRow(sameDay)}<div class="u-font-size-12px u-color-var-text-muted u-margin-top-4px-2">↑ 複製一份到同一天（例如同一個地方要去兩次）</div></div>` : ""}
     </div>
     <div class="form-actions">
       <button class="secondary-btn" id="spot-daypicker-cancel">取消</button>

@@ -973,3 +973,153 @@ body.logged-out #header-actions { display: none; }
  * 本版不合併既有重複選擇器：檔案尾端含主題、桌機/手機與觸控裝置覆寫，
  * 直接搬動或合併會改變 CSS cascade。後續應以元件為單位逐段遷移並回歸測試。
  */
+
+/* inline style 收斂：原 style="..." 宣告改為 utility 類別（u-*），一宣告一類別，置於檔尾維持接近 inline 的覆寫順序 */
+.u-align-items-center { align-items:center; }
+.u-background-position-center { background-position:center; }
+.u-background-size-cover { background-size:cover; }
+.u-background-var-card-bg { background:var(--card-bg); }
+.u-background-var-surface-muted { background:var(--surface-muted); }
+.u-background-var-surface-muted-f6f8f6 { background:var(--surface-muted,#F6F8F6); }
+.u-border-1px-solid-var-border { border:1px solid var(--border); }
+.u-border-1px-solid-var-border-dce3dc { border:1px solid var(--border,#DCE3DC); }
+.u-border-collapse-collapse { border-collapse:collapse; }
+.u-border-none { border:none; }
+.u-border-radius-16px { border-radius:16px; }
+.u-border-radius-6px { border-radius:6px; }
+.u-border-radius-8px { border-radius:8px; }
+.u-border-radius-var-radius-md { border-radius:var(--radius-md); }
+.u-border-radius-var-radius-sm { border-radius:var(--radius-sm); }
+.u-border-top-1px-dashed-var-border { border-top:1px dashed var(--border); }
+.u-border-top-1px-dashed-var-border-dce3dc { border-top:1px dashed var(--border,#DCE3DC); }
+.u-border-top-1px-solid-var-border { border-top:1px solid var(--border); }
+.u-box-shadow-0-12px-40px-rgba-0-0-0-22 { box-shadow:0 12px 40px rgba(0,0,0,.22); }
+.u-color-var-accent { color:var(--accent); }
+.u-color-var-danger { color:var(--danger); }
+.u-color-var-danger-b3402a { color:var(--danger,#B3402A); }
+.u-color-var-text { color:var(--text); }
+.u-color-var-text-muted { color:var(--text-muted); }
+.u-cursor-default { cursor:default; }
+.u-cursor-pointer { cursor:pointer; }
+.u-display-flex { display:flex; }
+.u-display-inline-flex { display:inline-flex; }
+.u-display-none { display:none; }
+.u-flex-0-0-auto { flex:0 0 auto; }
+.u-flex-1 { flex:1; }
+.u-flex-direction-column { flex-direction:column; }
+.u-flex-wrap-wrap { flex-wrap:wrap; }
+.u-font-inherit { font:inherit; }
+.u-font-size-10px { font-size:10px; }
+.u-font-size-11px { font-size:11px; }
+.u-font-size-12-5px { font-size:12.5px; }
+.u-font-size-12px { font-size:12px; }
+.u-font-size-13px { font-size:13px; }
+.u-font-size-14px { font-size:14px; }
+.u-font-size-15px { font-size:15px; }
+.u-font-size-16px { font-size:16px; }
+.u-font-size-17px { font-size:17px; }
+.u-font-size-18px { font-size:18px; }
+.u-font-weight-400 { font-weight:400; }
+.u-font-weight-600 { font-weight:600; }
+.u-font-weight-700 { font-weight:700; }
+.u-gap-4px { gap:4px; }
+.u-gap-6px { gap:6px; }
+.u-gap-8px { gap:8px; }
+.u-height-120px { height:120px; }
+.u-height-18px { height:18px; }
+.u-justify-content-center { justify-content:center; }
+.u-justify-content-flex-end { justify-content:flex-end; }
+.u-justify-content-flex-start { justify-content:flex-start; }
+.u-justify-content-space-between { justify-content:space-between; }
+.u-letter-spacing-1-5px { letter-spacing:1.5px; }
+.u-letter-spacing-2px { letter-spacing:2px; }
+.u-line-height-1-7 { line-height:1.7; }
+.u-margin-0 { margin:0; }
+.u-margin-0-0-10px { margin:0 0 10px; }
+.u-margin-0-0-4px { margin:0 0 4px; }
+.u-margin-0-0-6px { margin:0 0 6px; }
+.u-margin-0-0-8px { margin:0 0 8px; }
+.u-margin-10px-0-0 { margin:10px 0 0; }
+.u-margin-12px-auto-0 { margin:12px auto 0; }
+.u-margin-14px-0 { margin:14px 0; }
+.u-margin-18px-0 { margin:18px 0; }
+.u-margin-40px-auto { margin:40px auto; }
+.u-margin-4px-0-8px { margin:4px 0 8px; }
+.u-margin-6px-0 { margin:6px 0; }
+.u-margin-6px-0-0 { margin:6px 0 0; }
+.u-margin-8px-0 { margin:8px 0; }
+.u-margin-8px-0-12px { margin:8px 0 12px; }
+.u-margin-bottom-12px { margin-bottom:12px; }
+.u-margin-bottom-16px { margin-bottom:16px; }
+.u-margin-bottom-4px { margin-bottom:4px; }
+.u-margin-bottom-6px { margin-bottom:6px; }
+.u-margin-bottom-8px { margin-bottom:8px; }
+.u-margin-left-12px { margin-left:12px; }
+.u-margin-left-8px { margin-left:8px; }
+.u-margin-right-auto { margin-right:auto; }
+.u-margin-top-0 { margin-top:0; }
+.u-margin-top-10px { margin-top:10px; }
+.u-margin-top-12px { margin-top:12px; }
+.u-margin-top-14px { margin-top:14px; }
+.u-margin-top-16px { margin-top:16px; }
+.u-margin-top-2px { margin-top:2px; }
+.u-margin-top-4px { margin-top:4px; }
+.u-margin-top-4px-2 { margin-top:-4px; }
+.u-margin-top-6px { margin-top:6px; }
+.u-margin-top-6px-2 { margin-top:-6px; }
+.u-margin-top-7px { margin-top:7px; }
+.u-margin-top-8px { margin-top:8px; }
+.u-max-height-50vh { max-height:50vh; }
+.u-max-width-100 { max-width:100%; }
+.u-max-width-160px { max-width:160px; }
+.u-max-width-220px { max-width:220px; }
+.u-max-width-360px { max-width:360px; }
+.u-max-width-420px { max-width:420px; }
+.u-min-height-34px { min-height:34px; }
+.u-min-width-0 { min-width:0; }
+.u-min-width-100px { min-width:100px; }
+.u-min-width-120px { min-width:120px; }
+.u-min-width-140px { min-width:140px; }
+.u-min-width-150px { min-width:150px; }
+.u-min-width-160px { min-width:160px; }
+.u-min-width-180px { min-width:180px; }
+.u-min-width-34px { min-width:34px; }
+.u-overflow-hidden { overflow:hidden; }
+.u-overflow-wrap-anywhere { overflow-wrap:anywhere; }
+.u-overflow-y-auto { overflow-y:auto; }
+.u-padding-10px { padding:10px; }
+.u-padding-10px-0 { padding:10px 0; }
+.u-padding-12px-14px { padding:12px 14px; }
+.u-padding-20px { padding:20px; }
+.u-padding-24px { padding:24px; }
+.u-padding-2px { padding:2px; }
+.u-padding-36px-20px { padding:36px 20px; }
+.u-padding-40px-20px { padding:40px 20px; }
+.u-padding-6px { padding:6px; }
+.u-padding-6px-8px { padding:6px 8px; }
+.u-padding-7px-9px { padding:7px 9px; }
+.u-padding-8px { padding:8px; }
+.u-padding-8px-10px { padding:8px 10px; }
+.u-padding-top-12px { padding-top:12px; }
+.u-padding-top-8px { padding-top:8px; }
+.u-text-align-center { text-align:center; }
+.u-text-align-left { text-align:left; }
+.u-text-align-right { text-align:right; }
+.u-text-decoration-none { text-decoration:none; }
+.u-text-overflow-ellipsis { text-overflow:ellipsis; }
+.u-text-transform-uppercase { text-transform:uppercase; }
+.u-white-space-normal { white-space:normal; }
+.u-white-space-nowrap { white-space:nowrap; }
+.u-white-space-pre-wrap { white-space:pre-wrap; }
+.u-width-100 { width:100%; }
+.u-width-110px { width:110px; }
+.u-width-120px { width:120px; }
+.u-width-150px { width:150px; }
+.u-width-170px { width:170px; }
+.u-width-18px { width:18px; }
+.u-width-190px { width:190px; }
+.u-width-80px { width:80px; }
+.u-word-break-break-all { word-break:break-all; }
+.u-min-width-200px { min-width:200px; }
+.u-color-16a34a { color:#16a34a; }
+.theme-swatch-dot-custom { background:conic-gradient(#e5484d,#f5a524,#46a758,#2bb3d9,#8e4ec6,#e5484d); }

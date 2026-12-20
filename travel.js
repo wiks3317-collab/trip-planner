@@ -4,7 +4,7 @@
 // 只用 REST（fetch），不載入 Maps JavaScript，所以不需要改 CSP（connect-src 已允許 *.googleapis.com）。
 // 金鑰放在 maps-config.js；沒填金鑰時，所有功能自動停用，網站其他部分完全不受影響。
 // ============================================================
-import { mapsApiKey } from "./maps-config.js?v=21p38";
+import { mapsApiKey } from "./maps-config.js?v=21p39";
 
 export const TRAVEL_ENABLED = typeof mapsApiKey === "string" && mapsApiKey.trim().length > 10;
 
