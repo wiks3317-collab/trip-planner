@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#f4f5f6"/>
+  <rect width="1280" height="72" fill="#ffffff"/>
+  <text x="40" y="48" font-family="'Noto Sans TC',sans-serif" font-size="28" font-weight="700" fill="#20262b">🏖️ 旅行行程規劃工具</text>
+  <rect x="40" y="110" width="760" height="150" rx="16" fill="#ffffff"/>
+  <text x="70" y="165" font-family="'Noto Sans TC',sans-serif" font-size="30" font-weight="700" fill="#20262b">第 1 天 · 抵達與市區散步</text>
+  <text x="70" y="215" font-family="'Noto Sans TC',sans-serif" font-size="24" fill="#75808a">09:00 機場 → 11:30 飯店放行李 → 14:00 老街</text>
+  <rect x="40" y="290" width="760" height="150" rx="16" fill="#ffffff"/>
+  <text x="70" y="345" font-family="'Noto Sans TC',sans-serif" font-size="30" font-weight="700" fill="#20262b">第 2 天 · 海邊一日遊</text>
+  <text x="70" y="395" font-family="'Noto Sans TC',sans-serif" font-size="24" fill="#75808a">08:30 出發 → 10:00 沙灘 → 18:00 夜市晚餐</text>
+  <rect x="840" y="110" width="400" height="330" rx="16" fill="#ffffff"/>
+  <text x="870" y="165" font-family="'Noto Sans TC',sans-serif" font-size="30" font-weight="700" fill="#20262b">💰 分帳結算</text>
+  <text x="870" y="230" font-family="'Noto Sans TC',sans-serif" font-size="24" fill="#75808a">自動計算誰該給誰多少</text>
+  <text x="870" y="300" font-family="'Noto Sans TC',sans-serif" font-size="24" fill="#3d6079">小明 → 小華 NT$320</text>
+  <text x="870" y="350" font-family="'Noto Sans TC',sans-serif" font-size="24" fill="#3d6079">阿哲 → 小華 NT$150</text>
+  <rect x="40" y="480" width="1200" height="180" rx="16" fill="#0e6b64"/>
+  <text x="70" y="555" font-family="'Noto Sans TC',sans-serif" font-size="32" font-weight="700" fill="#ffffff">多人即時同步 · 離線也能編輯</text>
+  <text x="70" y="610" font-family="'Noto Sans TC',sans-serif" font-size="24" fill="#cfe3de">邀請連結分享給旅伴，一起排行程、記支出</text>
+</svg>

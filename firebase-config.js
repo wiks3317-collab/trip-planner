@@ -16,13 +16,16 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   linkWithPopup,
+  signInWithRedirect,
+  linkWithRedirect,
+  getRedirectResult,
   signInWithCredential,
   signOut,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js"; // 設定值集中在 firebase-options.js
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p38"; // 設定值集中在 firebase-options.js
 
 const app = initializeApp(firebaseConfig);
 
@@ -64,9 +67,45 @@ export const authReady = new Promise((res) => (authReadyResolve = (value) => {
   res(value);
 }));
 
+// iOS PWA（加到主畫面的 standalone 模式）popup 常被擋或跳到 Safari 且狀態不回傳，
+// 因此 standalone 時改用 redirect 流程；回到頁面後在這裡取回結果。
+// 匿名身份 link 時若 Google 帳號已綁過別的 UID，getRedirectResult 會丟
+// credential-already-in-use，這時比照 popup 流程改登入既有帳號，
+// 並把舊匿名 UID 存進 localStorage 供畫面提示（與 popup 流程的 previousUid 相同用途）。
+export function isStandalonePwa() {
+  return navigator.standalone === true
+    || (typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches);
+}
+let redirectSettled = false;
+const redirectDone = (async () => {
+  try {
+    await getRedirectResult(auth);
+  } catch (err) {
+    if (err && (err.code === "auth/credential-already-in-use" || err.code === "auth/email-already-in-use")) {
+      const cred = GoogleAuthProvider.credentialFromError(err);
+      const prevUid = auth.currentUser && auth.currentUser.isAnonymous ? auth.currentUser.uid : null;
+      if (cred) {
+        if (prevUid) { try { localStorage.setItem("tp_prev_anon_uid", prevUid); } catch { /* ignore */ } }
+        await signInWithCredential(auth, cred).catch((e) => console.error("[auth] redirect 後改登入既有帳號失敗", e));
+      }
+    } else if (err) {
+      console.error("[auth] getRedirectResult 失敗", err);
+      try { sessionStorage.setItem("tp_redirect_auth_error", err.code || err.message || String(err)); } catch { /* ignore */ }
+    }
+  } finally {
+    redirectSettled = true;
+  }
+})();
+
+let firstAuthUser;
+let firstAuthSeen = false;
 onAuthStateChanged(auth, (user) => {
   clearTimeout(authTimeout);
-  authReadyResolve(user || null);
+  if (!firstAuthSeen) { firstAuthSeen = true; firstAuthUser = user || null; }
+  if (redirectSettled) authReadyResolve(auth.currentUser || user || null);
+});
+redirectDone.then(() => {
+  if (firstAuthSeen) authReadyResolve(auth.currentUser || firstAuthUser || null);
 });
 
 const authTimeout = setTimeout(() => {
@@ -86,6 +125,13 @@ googleProvider.setCustomParameters({ prompt: "select_account" });
 //    並回傳 previousUid（舊匿名 UID），讓畫面提示使用者。
 export async function googleSignIn() {
   const cur = auth.currentUser;
+  if (isStandalonePwa()) {
+    // redirect 會離開頁面，函式不會 resolve 回結果；回來後由上方 getRedirectResult 處理，
+    // authReady 會等它完成才 resolve，畫面自然進入登入後狀態。
+    if (cur && cur.isAnonymous) await linkWithRedirect(cur, googleProvider);
+    else await signInWithRedirect(auth, googleProvider);
+    return { user: null, linked: false, previousUid: null, redirecting: true };
+  }
   if (cur && cur.isAnonymous) {
     try {
       const r = await linkWithPopup(cur, googleProvider);
@@ -109,5 +155,9 @@ export async function appSignOut() {
   await signOut(auth);
 }
 
-window.__FIREBASE__ = { app, db, auth, offlineCacheMode };
+// 不把 db/auth 暴露到全域（Firestore Rules 才是防線，但減少被注入腳本直接操作的機會）；
+// 本機除錯需要時才掛上。
+if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+  window.__FIREBASE__ = { app, db, auth, offlineCacheMode };
+}
 export { app, db, auth, offlineCacheMode };

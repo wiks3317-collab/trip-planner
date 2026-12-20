@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0e6b64"/>
+      <stop offset="1" stop-color="#3d6079"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1050" cy="90" r="180" fill="#ffffff" opacity="0.08"/>
+  <circle cx="120" cy="560" r="220" fill="#ffffff" opacity="0.08"/>
+  <text x="90" y="215" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif" font-size="92" font-weight="700" fill="#ffffff">🏖️ 旅行行程規劃工具</text>
+  <text x="94" y="320" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif" font-size="44" fill="#e8f2f0">多人協作排行程 · 記支出 · 自動分帳結算</text>
+  <text x="94" y="405" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif" font-size="36" fill="#cfe3de">可加入手機主畫面，沒網路也能打開</text>
+  <rect x="94" y="470" width="430" height="64" rx="32" fill="#c8963e"/>
+  <text x="309" y="514" text-anchor="middle" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif" font-size="32" font-weight="700" fill="#ffffff">和旅伴一起規劃</text>
+</svg>

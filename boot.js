@@ -5,7 +5,27 @@ if (window.top !== window.self) {
   try { window.top.location = window.self.location; } catch (e) { /* 跨網域被擋，維持隱藏 */ }
 }
     (function () {
+      // 已成功載入旗標：app.js 模組載入完成後，後續的非致命錯誤
+      // 只跳 toast／寫 console，不再把整個畫面換成診斷頁。
+      var appLoaded = false;
+      window.__tpMarkAppLoaded = function () { appLoaded = true; };
+
+      function showToast(text) {
+        var container = document.getElementById("toast-container");
+        if (!container) return;
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = text;
+        container.appendChild(el);
+        setTimeout(function () { el.remove(); }, 4000);
+      }
+
       function showError(titleText, err) {
+        if (appLoaded) {
+          console.error(titleText, err);
+          showToast("⚠️ 發生了一個錯誤，畫面與資料不受影響；若操作沒反應請重新整理");
+          return;
+        }
         var root = document.getElementById("app-root");
         if (!root) return;
         var box = document.createElement("div");
@@ -42,12 +62,19 @@ if (window.top !== window.self) {
         showError("⚠️ Promise 初始化錯誤", event ? event.reason : null);
       });
 
-      import("./app.js?v=21p37").catch(function (err) {
+      var moduleSettled = false;
+      import("./app.js?v=21p38").then(function () {
+        moduleSettled = true;
+        appLoaded = true;
+      }).catch(function (err) {
+        moduleSettled = true;
         showError("⚠️ 網站程式載入失敗", err);
       });
 
+      // 逾時只在 app.js 模組本身還沒載入完成時才顯示診斷頁；
+      // 模組已載入但 loading 畫面還在（例如慢網路等 Firebase Auth），不誤報。
       setTimeout(function () {
-        if (document.getElementById("loading-screen")) {
+        if (!moduleSettled && document.getElementById("loading-screen")) {
           showError("⚠️ 網站初始化逾時", new Error("app.js 沒有在 10 秒內完成載入。這通常代表 Firebase CDN 模組、app.js 本身或其相依模組載入失敗。"));
         }
       }, 10000);
@@ -57,7 +84,24 @@ if (window.top !== window.self) {
 // 註冊失敗不影響網站正常運作（只是沒有離線開啟功能）。管理後台（admin.html）不受影響、不會被快取。
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js?v=21p37", { updateViaCache: "none" }).catch(function (err) {
+    // 已有舊版 SW 在控制頁面時，新版接手（controllerchange）代表有新版本：
+    // 跳出可點的提示讓使用者重新整理，避免舊頁面長時間跑舊程式。
+    var hadController = !!navigator.serviceWorker.controller;
+    var updateToastShown = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController || updateToastShown) return;
+      updateToastShown = true;
+      var container = document.getElementById("toast-container");
+      if (!container) return;
+      var el = document.createElement("div");
+      el.className = "toast";
+      el.style.cursor = "pointer";
+      el.textContent = "🔄 已有新版本，點此重新整理";
+      el.addEventListener("click", function () { location.reload(); });
+      container.appendChild(el);
+      setTimeout(function () { el.remove(); }, 15000);
+    });
+    navigator.serviceWorker.register("sw.js?v=21p38", { updateViaCache: "none" }).catch(function (err) {
       console.warn("[sw] 註冊失敗（不影響一般使用）", err);
     });
   });

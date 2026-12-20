@@ -1,10 +1,10 @@
 // 天數/景點 UI：確認框、時間欄位、天數與景點 modal、內容區塊編輯、景點頁、願望編輯。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p37";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p37";
-import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p37";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p38";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p38";
+import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p38";
 
-export function createSpotUi({ state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary, isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref, spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks, deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish }) {
+export function createSpotUi({ state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary, isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref, spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks, deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish, loadMoreWishes }) {
 function openConfirm(message, onConfirm) {
   openModal("請確認", `
     <p>${escapeHtml(message)}</p>
@@ -352,7 +352,7 @@ function renderSpotPage() {
 
   renderContentBlocks(document.getElementById("spot-blocks"), spot.blocks || [], {
     editable: canEdit,
-    onChange: (blocks) => updateSpotBlocks(day.id, spot.id, blocks),
+    onChange: (blocks) => updateSpotBlocks(day.id, spot.id, blocks, spot.blocksVersion || 0),
   });
 
   if (canEdit) {
@@ -370,6 +370,14 @@ function renderSpotPage() {
   }
 
   const wishListEl = document.getElementById("wish-list");
+  if (state.wishesHasMore) {
+    const moreBtn = document.createElement("button");
+    moreBtn.className = "secondary-btn small-btn";
+    moreBtn.style.marginTop = "10px";
+    moreBtn.textContent = `載入更多留言（目前顯示 ${state.wishes.length} 則）`;
+    moreBtn.addEventListener("click", () => loadMoreWishes());
+    wishListEl.after(moreBtn);
+  }
   if (!state.wishes.length) {
     wishListEl.innerHTML = `<div class="empty-hint">還沒有人許願，第一個留言看看吧！</div>`;
   } else {

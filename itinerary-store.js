@@ -1,10 +1,10 @@
 // 行程天數與景點 Firestore CRUD 模組。
 // 寫入函式由 app.js 注入（包含 optimistic 離線包裝），此模組不自行建立 Firebase 連線。
 export function createItineraryStore({
-  db, collection, doc, getDocs, addDoc, updateDoc, writeBatch, serverTimestamp,
+  db, collection, doc, getDoc, getDocs, addDoc, updateDoc, writeBatch, serverTimestamp,
   placeToFields, spotToPlace,
 }) {
-  const required = { db, collection, doc, getDocs, addDoc, updateDoc, writeBatch, serverTimestamp, placeToFields, spotToPlace };
+  const required = { db, collection, doc, getDoc, getDocs, addDoc, updateDoc, writeBatch, serverTimestamp, placeToFields, spotToPlace };
   for (const [name, value] of Object.entries(required)) {
     if (typeof value !== "function" && name !== "db") throw new TypeError(`createItineraryStore 缺少必要依賴：${name}`);
     if (name === "db" && !value) throw new TypeError("createItineraryStore 缺少必要依賴：db");
@@ -16,17 +16,44 @@ export function createItineraryStore({
   const spotRef = (tripId, dayId, spotId) => doc(spotsRef(tripId, dayId), spotId);
   const wishesRef = (tripId, dayId, spotId) => collection(spotRef(tripId, dayId, spotId), "wishes");
 
-  async function createDay(tripId, title, date, currentDayCount = 0) {
+  async function createDay(tripId, title, date, nextOrder = 0) {
     const ref = await addDoc(daysRef(tripId), {
-      title, date: date || "", order: currentDayCount, blocks: [], createdAt: serverTimestamp(),
+      title, date: date || "", order: nextOrder, blocks: [], blocksVersion: 0, createdAt: serverTimestamp(),
     });
     return ref.id;
   }
   async function updateDayMeta(tripId, dayId, data) {
     await updateDoc(dayRef(tripId, dayId), data);
   }
-  async function updateDayBlocks(tripId, dayId, blocks) {
-    await updateDoc(dayRef(tripId, dayId), { blocks });
+  // blocks 整包寫入前先比對版本：別人已先存了新版（版本號不同且內容不同）就丟衝突錯誤，
+  // 避免後寫者無聲蓋掉先寫者。離線時 getDoc 讀本機快取，仍可寫入排隊上傳。
+  const lastBlocksWrite = new Map(); // refPath -> { baseVersion, writtenVersion, blocksJson }
+  async function updateBlocksChecked(ref, blocks, baseVersion) {
+    const base = Number.isSafeInteger(baseVersion) ? baseVersion : 0;
+    const snap = await getDoc(ref).catch(() => null);
+    if (snap && snap.exists()) {
+      const data = snap.data() || {};
+      const serverVersion = Number.isSafeInteger(data.blocksVersion) ? data.blocksVersion : 0;
+      const serverJson = JSON.stringify(data.blocks || []);
+      const mineJson = JSON.stringify(blocks || []);
+      const last = lastBlocksWrite.get(ref.path);
+      const isMyOwnLastWrite = last && last.baseVersion === base
+        && last.writtenVersion === serverVersion && last.blocksJson === serverJson;
+      if (serverVersion !== base && serverJson !== mineJson && !isMyOwnLastWrite) {
+        const err = new Error("內容已被其他旅伴更新，請重新整理後再編輯，以免蓋掉對方的修改");
+        err.code = "blocks-conflict";
+        throw err;
+      }
+      const nextVersion = Math.max(serverVersion, base) + 1;
+      await updateDoc(ref, { blocks, blocksVersion: nextVersion, blocksUpdatedAt: serverTimestamp() });
+      lastBlocksWrite.set(ref.path, { baseVersion: base, writtenVersion: nextVersion, blocksJson: mineJson });
+      return nextVersion;
+    }
+    await updateDoc(ref, { blocks, blocksVersion: base + 1, blocksUpdatedAt: serverTimestamp() });
+    return base + 1;
+  }
+  async function updateDayBlocks(tripId, dayId, blocks, baseVersion) {
+    return updateBlocksChecked(dayRef(tripId, dayId), blocks, baseVersion);
   }
   async function deleteDay(tripId, dayId) {
     // Firestore 不會因為刪除父文件而自動刪除子集合；先完整盤點，再分批清理。
@@ -60,15 +87,16 @@ export function createItineraryStore({
   async function moveDay(tripId, days, idx, delta) {
     const next = idx + delta;
     if (idx < 0 || idx >= days.length || next < 0 || next >= days.length) return;
-    const a = days[idx], b = days[next];
+    // 整批重編號 0..n-1：即使舊資料 order 撞號，移動也一定有效，順便修復撞號。
+    const reordered = [...days];
+    [reordered[idx], reordered[next]] = [reordered[next], reordered[idx]];
     const batch = writeBatch(db);
-    batch.update(dayRef(tripId, a.id), { order: b.order });
-    batch.update(dayRef(tripId, b.id), { order: a.order });
+    reordered.forEach((d, i) => { if (d.order !== i) batch.update(dayRef(tripId, d.id), { order: i }); });
     await batch.commit();
   }
-  async function createSpot(tripId, dayId, title, time, place, currentSpotCount = 0) {
+  async function createSpot(tripId, dayId, title, time, place, nextOrder = 0) {
     const ref = await addDoc(spotsRef(tripId, dayId), {
-      title, time: time || "", order: currentSpotCount, blocks: [], mapUrl: null,
+      title, time: time || "", order: nextOrder, blocks: [], blocksVersion: 0, mapUrl: null,
       createdAt: serverTimestamp(), ...placeToFields(place),
     });
     return ref.id;
@@ -76,8 +104,8 @@ export function createItineraryStore({
   async function updateSpotMeta(tripId, dayId, spotId, data) {
     await updateDoc(spotRef(tripId, dayId, spotId), data);
   }
-  async function updateSpotBlocks(tripId, dayId, spotId, blocks) {
-    await updateDoc(spotRef(tripId, dayId, spotId), { blocks });
+  async function updateSpotBlocks(tripId, dayId, spotId, blocks, baseVersion) {
+    return updateBlocksChecked(spotRef(tripId, dayId, spotId), blocks, baseVersion);
   }
   async function deleteRefsInChunks(refs, chunkSize = 400) {
     for (let i = 0; i < refs.length; i += chunkSize) {
@@ -97,13 +125,21 @@ export function createItineraryStore({
   }
   function spotPayload(spot, order) {
     return {
-      title: spot.title, time: spot.time || "", blocks: spot.blocks || [], mapUrl: spot.mapUrl || null,
+      title: spot.title, time: spot.time || "", blocks: spot.blocks || [], blocksVersion: 0, mapUrl: spot.mapUrl || null,
       ...placeToFields(spotToPlace(spot)), order, createdAt: serverTimestamp(),
     };
   }
+  function nextOrderOf(snap) {
+    let max = -1;
+    (snap.docs || []).forEach((d) => {
+      const o = d.data()?.order;
+      if (typeof o === "number" && Number.isFinite(o) && o > max) max = o;
+    });
+    return max + 1;
+  }
   async function copySpotToDay(tripId, spot, targetDayId) {
     const targetSpotsSnap = await getDocs(spotsRef(tripId, targetDayId));
-    await addDoc(spotsRef(tripId, targetDayId), spotPayload(spot, targetSpotsSnap.size));
+    await addDoc(spotsRef(tripId, targetDayId), spotPayload(spot, nextOrderOf(targetSpotsSnap)));
   }
   async function moveSpotToDay(tripId, sourceDayId, spot, targetDayId) {
     if (![tripId, sourceDayId, targetDayId, spot?.id].every((v) => typeof v === "string" && v.trim())) {
@@ -119,14 +155,14 @@ export function createItineraryStore({
     // 第一批同時建立目標景點；全部留言搬移完成後才刪除來源景點。
     if (!wishes.length) {
       const batch = writeBatch(db);
-      batch.set(newSpotRef, spotPayload(spot, targetSpotsSnap.size));
+      batch.set(newSpotRef, spotPayload(spot, nextOrderOf(targetSpotsSnap)));
       batch.delete(spotRef(tripId, sourceDayId, spot.id));
       await batch.commit();
       return newSpotRef.id;
     }
     for (let i = 0; i < wishes.length; i += 200) {
       const batch = writeBatch(db);
-      if (i === 0) batch.set(newSpotRef, spotPayload(spot, targetSpotsSnap.size));
+      if (i === 0) batch.set(newSpotRef, spotPayload(spot, nextOrderOf(targetSpotsSnap)));
       for (const item of wishes.slice(i, i + 200)) {
         batch.set(doc(targetWishes), item.data());
         batch.delete(item.ref);
@@ -141,10 +177,10 @@ export function createItineraryStore({
   async function moveSpot(tripId, dayId, spots, idx, delta) {
     const next = idx + delta;
     if (idx < 0 || idx >= spots.length || next < 0 || next >= spots.length) return;
-    const a = spots[idx], b = spots[next];
+    const reordered = [...spots];
+    [reordered[idx], reordered[next]] = [reordered[next], reordered[idx]];
     const batch = writeBatch(db);
-    batch.update(spotRef(tripId, dayId, a.id), { order: b.order });
-    batch.update(spotRef(tripId, dayId, b.id), { order: a.order });
+    reordered.forEach((sp, i) => { if (sp.order !== i) batch.update(spotRef(tripId, dayId, sp.id), { order: i }); });
     await batch.commit();
   }
 

@@ -224,17 +224,21 @@ async function downloadTripForOffline(onProgress) {
   const daysSnap = await getDocs(query(collection(db, "trips", tid, "days"), orderBy("order", "asc")));
   stats.days = daysSnap.size;
   onProgress(stats);
-  for (const d of daysSnap.docs) {
-    const spotsSnap = await getDocs(query(collection(db, "trips", tid, "days", d.id, "spots"), orderBy("order", "asc")));
-    stats.spots += spotsSnap.size;
-    onProgress(stats);
-    const spotDocs = spotsSnap.docs;
-    for (let i = 0; i < spotDocs.length; i += 5) {
-      const results = await Promise.all(spotDocs.slice(i, i + 5).map((sp) =>
-        getDocs(collection(db, "trips", tid, "days", d.id, "spots", sp.id, "wishes"))));
-      results.forEach((r) => { stats.wishes += r.size; });
+  // 天數之間平行讀取（每批 4 天，避免一次開太多連線）；留言維持每批 5 個景點平行。
+  const dayDocs = daysSnap.docs;
+  for (let di = 0; di < dayDocs.length; di += 4) {
+    await Promise.all(dayDocs.slice(di, di + 4).map(async (d) => {
+      const spotsSnap = await getDocs(query(collection(db, "trips", tid, "days", d.id, "spots"), orderBy("order", "asc")));
+      stats.spots += spotsSnap.size;
       onProgress(stats);
-    }
+      const spotDocs = spotsSnap.docs;
+      for (let i = 0; i < spotDocs.length; i += 5) {
+        const results = await Promise.all(spotDocs.slice(i, i + 5).map((sp) =>
+          getDocs(collection(db, "trips", tid, "days", d.id, "spots", sp.id, "wishes"))));
+        results.forEach((r) => { stats.wishes += r.size; });
+        onProgress(stats);
+      }
+    }));
   }
   const expSnap = await getDocs(query(collection(db, "trips", tid, "expenses"), orderBy("date", "asc")));
   stats.expenses = expSnap.size;

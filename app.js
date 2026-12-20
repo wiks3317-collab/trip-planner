@@ -3,28 +3,28 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p37";
-import { fetchExchangeRate } from "./currency.js?v=21p37";
-import { createExpenseStore } from "./expense-store.js?v=21p37";
-import { createItineraryStore } from "./itinerary-store.js?v=21p37";
-import { createWishStore } from "./wish-store.js?v=21p37";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p37";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p37";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js?v=21p38";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p38";
+import { fetchExchangeRate } from "./currency.js?v=21p38";
+import { createExpenseStore } from "./expense-store.js?v=21p38";
+import { createItineraryStore } from "./itinerary-store.js?v=21p38";
+import { createWishStore } from "./wish-store.js?v=21p38";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p38";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p38";
 import {
   THEME_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p37";
-import { createSyncOffline } from "./sync-offline.js?v=21p37";
-import { createTravelUi } from "./travel-ui.js?v=21p37";
-import { createSpotUi } from "./spot-ui.js?v=21p37";
-import { createExpensesUi } from "./expenses-ui.js?v=21p37";
-import { endpointFor } from "./travel.js?v=21p37";
+} from "./appearance.js?v=21p38";
+import { createSyncOffline } from "./sync-offline.js?v=21p38";
+import { createTravelUi } from "./travel-ui.js?v=21p38";
+import { createSpotUi } from "./spot-ui.js?v=21p38";
+import { createExpensesUi } from "./expenses-ui.js?v=21p38";
+import { endpointFor } from "./travel.js?v=21p38";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
-  onSnapshot, query, orderBy, where, FieldPath, serverTimestamp, writeBatch as rawWriteBatch, runTransaction, Timestamp,
+  onSnapshot, query, orderBy, where, limit, getCountFromServer, FieldPath, serverTimestamp, writeBatch as rawWriteBatch, runTransaction, Timestamp,
   enableNetwork, disableNetwork, waitForPendingWrites, terminate, clearIndexedDbPersistence,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -258,6 +258,8 @@ const state = {
   currentSpotId: null,
   currentSpot: null,
   wishes: [],
+  wishesLimit: 100,
+  wishesHasMore: false,
   expenses: [],
   tripSection: "itinerary", // 'itinerary' | 'expenses'
   openedViaInvite: false, // 是否由邀請連結進入
@@ -285,7 +287,7 @@ const {
   state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary,
   isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref,
   spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks,
-  deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish,
+  deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish, loadMoreWishes,
 });
 const {
   buildSegments, travelNeedsBetaNote, travelRowHtml, ensureTravelTimes,
@@ -335,18 +337,48 @@ function canViewContent() {
 // ------------------------------------------------------------
 // Modal 系統
 // ------------------------------------------------------------
+let modalReturnFocus = null;
 function openModal(titleHtml, bodyHtml) {
   const overlay = document.getElementById("modal-overlay");
   const box = document.getElementById("modal-box");
-  box.innerHTML = `<div class="modal-title">${titleHtml}</div>${bodyHtml}`;
+  if (overlay.classList.contains("hidden")) modalReturnFocus = document.activeElement;
+  box.innerHTML = `<div class="modal-title" id="modal-title">${titleHtml}</div>${bodyHtml}`;
   overlay.classList.remove("hidden");
+  // 開啟時把焦點移進對話框（第一個可操作元素，否則框本身）
+  requestAnimationFrame(() => {
+    if (overlay.classList.contains("hidden")) return;
+    const target = box.querySelector("input, select, textarea, button:not([disabled]), [href], [tabindex]")
+      || box;
+    if (target === box) box.setAttribute("tabindex", "-1");
+    target.focus?.({ preventScroll: true });
+  });
 }
 function closeModal() {
   document.getElementById("modal-overlay").classList.add("hidden");
   document.getElementById("modal-box").innerHTML = "";
+  if (modalReturnFocus && document.contains(modalReturnFocus)) {
+    modalReturnFocus.focus?.({ preventScroll: true });
+  }
+  modalReturnFocus = null;
 }
 document.getElementById("modal-overlay").addEventListener("click", (e) => {
   if (e.target.id === "modal-overlay") closeModal();
+});
+document.addEventListener("keydown", (e) => {
+  const overlay = document.getElementById("modal-overlay");
+  if (!overlay || overlay.classList.contains("hidden")) return;
+  if (e.key === "Escape") { e.preventDefault(); closeModal(); return; }
+  if (e.key !== "Tab") return;
+  // focus trap：Tab 在對話框內循環
+  const box = document.getElementById("modal-box");
+  const focusables = [...box.querySelectorAll(
+    "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])",
+  )].filter((el) => el.offsetParent !== null || el === document.activeElement);
+  if (!focusables.length) { e.preventDefault(); return; }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
 
 // ------------------------------------------------------------
@@ -655,27 +687,56 @@ async function createTrip(name, members) {
   return ref.id;
 }
 
-async function updateTripMembers(members) {
+// 成員清單儲存改用 Transaction 合併，避免整包覆寫蓋掉並發變更：
+//  - baseMembers：開啟管理視窗當下的成員快照，用來分辨「我刪掉的人」與「期間新加入的人」
+//  - 伺服器上、base 沒有、本地也沒有的成員＝視窗開著期間被核准加入的人，保留
+//  - UID 合併：本地清單 + 伺服器在 base 之後新增的 UID（本地刻意移除的 UID 不會被補回）
+//  - 權限：本地沒改（與 base 相同）但伺服器改了（例如核准時升為 editor）→ 採伺服器值
+async function updateTripMembers(members, baseMembers = []) {
   if (isOffline()) throw new Error("目前離線，管理成員與權限需要網路連線，請恢復網路後再儲存");
-  const normalizedMembers = members.map((m) => ({ ...m, uids: memberUids(m) }));
-  const ownerUid = state.trip?.ownerUid || currentUid();
-  const owners = normalizedMembers.filter((m) => m.permission === "owner");
-  const boundOwner = normalizedMembers.find((m) => memberUids(m).includes(ownerUid));
+  const tripRef = doc(db, "trips", state.tripId);
+  const baseById = new Map((baseMembers || []).map((m) => [m.id, m]));
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(tripRef);
+    if (!snap.exists()) throw new Error("行程資料不存在");
+    const trip = snap.data();
+    const ownerUid = trip.ownerUid || state.trip?.ownerUid || currentUid();
+    const serverMembers = (trip.members || []).map((m) => ({ ...m, uids: memberUids(m) }));
+    const serverById = new Map(serverMembers.map((m) => [m.id, m]));
 
-  // 避免在成員管理畫面中意外移除真正的統籌人，或建立第二位 owner。
-  if (!ownerUid || owners.length !== 1 || !boundOwner || boundOwner.permission !== "owner") {
-    throw new Error("統籌人資料不完整，請保留原統籌人且不可新增第二位統籌人");
-  }
+    const merged = members.map((m) => {
+      const local = { ...m, uids: memberUids(m) };
+      const server = serverById.get(m.id);
+      const base = baseById.get(m.id);
+      if (server && base) {
+        const baseUids = memberUids(base);
+        const serverAddedUids = server.uids.filter((u) => !baseUids.includes(u) && !local.uids.includes(u));
+        local.uids = [...local.uids, ...serverAddedUids];
+        if (local.permission === base.permission && server.permission !== base.permission) {
+          local.permission = server.permission;
+        }
+      }
+      local.uid = local.uids[0] || null;
+      return local;
+    });
+    // 期間新加入（base 與本地都沒有）的成員保留下來
+    serverMembers.forEach((sm) => {
+      if (!baseById.has(sm.id) && !merged.some((m) => m.id === sm.id)) {
+        merged.push({ ...sm, uid: sm.uids[0] || null });
+      }
+    });
 
-  const access = {};
-  normalizedMembers.forEach((m) => {
-    memberUids(m).forEach((uid) => { if (uid) access[uid] = m.permission; });
-  });
-  await updateDoc(doc(db, "trips", state.tripId), {
-    members: normalizedMembers,
-    access,
-    ownerUid,
-    authModelVersion: 2,
+    const owners = merged.filter((m) => m.permission === "owner");
+    const boundOwner = merged.find((m) => memberUids(m).includes(ownerUid));
+    // 避免在成員管理畫面中意外移除真正的統籌人，或建立第二位 owner。
+    if (!ownerUid || owners.length !== 1 || !boundOwner || boundOwner.permission !== "owner") {
+      throw new Error("統籌人資料不完整，請保留原統籌人且不可新增第二位統籌人");
+    }
+    const access = {};
+    merged.forEach((m) => {
+      memberUids(m).forEach((uid) => { if (uid) access[uid] = m.permission; });
+    });
+    tx.update(tripRef, { members: merged, access, ownerUid, authModelVersion: 2 });
   });
 }
 
@@ -725,8 +786,31 @@ async function createEditAccessRequest(requestedName) {
 }
 
 async function loadAccessRequests() {
-  const snap = await getDocs(collection(db, "trips", state.tripId, "accessRequests"));
+  // 只查待審申請；已結案紀錄不全量下載（數量用 count、清除時才抓 id）。
+  const snap = await getDocs(query(
+    collection(db, "trips", state.tripId, "accessRequests"),
+    where("status", "==", "pending"),
+  ));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+async function countClosedAccessRequests() {
+  try {
+    const snap = await getCountFromServer(query(
+      collection(db, "trips", state.tripId, "accessRequests"),
+      where("status", "in", ["approved", "rejected"]),
+    ));
+    return snap.data().count || 0;
+  } catch (err) {
+    console.warn("[accessRequests] 已結案數量查詢失敗", err);
+    return 0;
+  }
+}
+async function loadClosedAccessRequestIds() {
+  const snap = await getDocs(query(
+    collection(db, "trips", state.tripId, "accessRequests"),
+    where("status", "in", ["approved", "rejected"]),
+  ));
+  return snap.docs.map((d) => d.id);
 }
 
 // v21p5：批次刪除申請紀錄（統籌人專用）。每批 200 筆；不影響已寫入 trips.access 的成員身份。
@@ -872,7 +956,7 @@ function subscribeDays() {
   const q = query(collection(db, "trips", tripId, "days"), orderBy("order", "asc"));
   listenerRegistry.subscribe("days", q, (snap) => {
     if (state.tripId !== tripId) return;
-    state.days = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
+    state.days = sortByOrder(snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) })));
     if ((!state.currentDayId || !state.days.find((d) => d.id === state.currentDayId)) && state.days.length) {
       state.currentDayId = state.days[0].id;
     }
@@ -905,20 +989,40 @@ function selectDay(dayId) {
 }
 
 const itineraryStore = createItineraryStore({
-  db, collection, doc, getDocs, addDoc, updateDoc, writeBatch, serverTimestamp,
+  db, collection, doc, getDoc, getDocs, addDoc, updateDoc, writeBatch, serverTimestamp,
   placeToFields, spotToPlace,
 });
+// order 相同（舊資料撞號）時以 createdAt、id 當次要排序鍵，順序穩定不亂跳。
+function sortByOrder(items) {
+  const ts = (x) => {
+    const c = x.createdAt;
+    if (!c) return 0;
+    if (typeof c.seconds === "number") return c.seconds * 1000 + Math.floor((c.nanoseconds || 0) / 1e6);
+    const t = c.toDate ? c.toDate().getTime() : new Date(c).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  };
+  return [...items].sort((a, b) =>
+    ((a.order ?? 0) - (b.order ?? 0)) || (ts(a) - ts(b)) || String(a.id).localeCompare(String(b.id)));
+}
+function nextOrder(items) {
+  return items.reduce((max, x) => Math.max(max, typeof x.order === "number" ? x.order : -1), -1) + 1;
+}
 
 async function createDay(title, date) {
-  const id = await itineraryStore.createDay(state.tripId, title, date, state.days.length);
+  const id = await itineraryStore.createDay(state.tripId, title, date, nextOrder(state.days));
   state.currentDayId = id;
   return id;
 }
 function updateDayMeta(dayId, data) {
   return itineraryStore.updateDayMeta(state.tripId, dayId, data);
 }
-function updateDayBlocks(dayId, blocks) {
-  return itineraryStore.updateDayBlocks(state.tripId, dayId, blocks);
+async function updateDayBlocks(dayId, blocks, baseVersion) {
+  try {
+    return await itineraryStore.updateDayBlocks(state.tripId, dayId, blocks, baseVersion);
+  } catch (err) {
+    if (err && err.code === "blocks-conflict") { toast(err.message); renderTripHome(); return null; }
+    throw err;
+  }
 }
 function deleteDay(dayId) {
   return itineraryStore.deleteDay(state.tripId, dayId);
@@ -933,7 +1037,7 @@ function subscribeSpots(dayId) {
   const q = query(collection(db, "trips", tripId, "days", dayId, "spots"), orderBy("order", "asc"));
   listenerRegistry.subscribe("spots", q, (snap) => {
     if (state.tripId !== tripId || state.currentDayId !== dayId) return;
-    state.spots = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
+    state.spots = sortByOrder(snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) })));
     if (state.tripSection === "itinerary" && !state.currentSpotId) {
       renderTripHome();
     }
@@ -944,7 +1048,7 @@ function subscribeSpots(dayId) {
 }
 
 async function createSpot(dayId, title, time, place) {
-  return itineraryStore.createSpot(state.tripId, dayId, title, time, place, state.spots.length);
+  return itineraryStore.createSpot(state.tripId, dayId, title, time, place, nextOrder(state.spots));
 }
 
 // 景點座標與地點欄位轉換已移至 place-utils.js。
@@ -966,8 +1070,13 @@ function placeBias() {
 function updateSpotMeta(dayId, spotId, data) {
   return itineraryStore.updateSpotMeta(state.tripId, dayId, spotId, data);
 }
-function updateSpotBlocks(dayId, spotId, blocks) {
-  return itineraryStore.updateSpotBlocks(state.tripId, dayId, spotId, blocks);
+async function updateSpotBlocks(dayId, spotId, blocks, baseVersion) {
+  try {
+    return await itineraryStore.updateSpotBlocks(state.tripId, dayId, spotId, blocks, baseVersion);
+  } catch (err) {
+    if (err && err.code === "blocks-conflict") { toast(err.message); renderSpotPage(); return null; }
+    throw err;
+  }
 }
 function deleteSpot(dayId, spotId) {
   return itineraryStore.deleteSpot(state.tripId, dayId, spotId);
@@ -985,6 +1094,7 @@ function moveSpot(dayId, idx, delta) {
 function subscribeSpot(dayId, spotId) {
   clearUnsub("spot");
   clearUnsub("wishes");
+  if (state.currentSpotId !== spotId) { state.wishesLimit = 100; state.wishesHasMore = false; }
   const tripId = state.tripId;
   const spotRef = doc(db, "trips", tripId, "days", dayId, "spots", spotId);
   listenerRegistry.subscribe("spot", spotRef, (s) => {
@@ -1000,10 +1110,13 @@ function subscribeSpot(dayId, spotId) {
     console.error("[spot] 景點詳細資料同步失敗", err);
     toast("景點資料同步中斷");
   });
-  const wq = query(collection(db, "trips", tripId, "days", dayId, "spots", spotId, "wishes"), orderBy("createdAt", "desc"));
+  const wq = query(collection(db, "trips", tripId, "days", dayId, "spots", spotId, "wishes"),
+    orderBy("createdAt", "desc"), limit(state.wishesLimit + 1));
   listenerRegistry.subscribe("wishes", wq, (snap) => {
     if (state.tripId !== tripId || state.currentDayId !== dayId || state.currentSpotId !== spotId) return;
-    state.wishes = snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
+    // 多抓 1 筆判斷是否還有更舊留言；畫面只顯示 wishesLimit 筆，「載入更多」再放大上限重訂閱。
+    state.wishesHasMore = snap.docs.length > state.wishesLimit;
+    state.wishes = snap.docs.slice(0, state.wishesLimit).map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) }));
     renderSpotPage();
   }, (err) => {
     console.error("[wishes] 許願池同步失敗", err);
@@ -1011,6 +1124,10 @@ function subscribeSpot(dayId, spotId) {
   });
 }
 
+function loadMoreWishes() {
+  state.wishesLimit += 100;
+  if (state.currentDayId && state.currentSpotId) subscribeSpot(state.currentDayId, state.currentSpotId);
+}
 const wishStore = createWishStore({ db, collection, doc, addDoc, updateDoc, deleteDoc, serverTimestamp });
 async function addWish(dayId, spotId, text, imageUrl, mapUrl, mapAddress) {
   const m = myMember();
@@ -1468,6 +1585,7 @@ function renderAppearanceModal() {
 document.getElementById("menu-toggle-btn").addEventListener("click", () => {
   document.getElementById("menu-overlay").classList.remove("hidden");
   document.getElementById("trip-menu").classList.remove("hidden");
+  document.getElementById("menu-toggle-btn").setAttribute("aria-expanded", "true");
 });
 document.getElementById("menu-close-btn").addEventListener("click", closeMenu);
 document.getElementById("menu-home-btn").addEventListener("click", () => {
@@ -1478,7 +1596,11 @@ document.getElementById("menu-overlay").addEventListener("click", closeMenu);
 function closeMenu() {
   document.getElementById("menu-overlay").classList.add("hidden");
   document.getElementById("trip-menu").classList.add("hidden");
+  document.getElementById("menu-toggle-btn")?.setAttribute("aria-expanded", "false");
 }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !document.getElementById("trip-menu").classList.contains("hidden")) closeMenu();
+});
 
 function renderTripMenu() {
   const list = document.getElementById("trip-list");
@@ -1647,6 +1769,7 @@ async function runGoogleSignIn(btn, force) {
   if (btn) btn.disabled = true;
   try {
     const res = await googleSignIn();
+    if (res.redirecting) return; // iOS PWA redirect 登入中，頁面即將離開
     if (res.previousUid) {
       try { localStorage.setItem("tp_prev_anon_uid", res.previousUid); } catch { /* ignore */ }
     }
@@ -1706,6 +1829,13 @@ document.getElementById("show-uid-btn").addEventListener("click", () => {
 // 未登入時顯示的畫面
 function renderLoginGate() {
   document.body.classList.add("logged-out");
+  try {
+    const redirectErr = sessionStorage.getItem("tp_redirect_auth_error");
+    if (redirectErr) {
+      sessionStorage.removeItem("tp_redirect_auth_error");
+      setTimeout(() => toast(googleErrorMessage({ code: redirectErr, message: redirectErr }) || "登入失敗，請再試一次"), 300);
+    }
+  } catch { /* ignore */ }
   const root = document.getElementById("app-root");
   const viaInvite = /^#\/s\//.test(location.hash);
   const inApp = detectInAppBrowser();
@@ -2182,7 +2312,7 @@ function renderTripHome() {
 
   renderContentBlocks(document.getElementById("day-blocks"), day.blocks || [], {
     editable: canEditItinerary(),
-    onChange: (blocks) => updateDayBlocks(day.id, blocks),
+    onChange: (blocks) => updateDayBlocks(day.id, blocks, day.blocksVersion || 0),
   });
 
   if (canEditItinerary()) {
@@ -2259,6 +2389,7 @@ function renderManageMembersModal() {
     return;
   }
   let members = state.trip.members.map((m) => ({ ...m, uids: memberUids(m) }));
+  const baseMembers = members.map((m) => ({ ...m, uids: [...m.uids] })); // 開窗當下快照，供儲存時 Transaction 合併
   const expandedUidPanels = new Set(); // 記住目前展開了哪些成員的「裝置(UID)管理」面板，避免每次 renderRows() 都收合
 
   // 保持舊版單一 uid 欄位與新版 uids 陣列同步，避免移除 UID 後又被 memberUids() 補回來
@@ -2602,16 +2733,17 @@ function renderManageMembersModal() {
     const wrap = document.getElementById("access-requests-wrap");
     if (!wrap) return; // 視窗已被關閉
     try {
-      const allRequests = await loadAccessRequests();
+      const [pendingRequests, closedCount] = await Promise.all([
+        loadAccessRequests(), countClosedAccessRequests(),
+      ]);
       const tsOf = (r) => (r.createdAt && r.createdAt.seconds) || 0;
-      const requests = allRequests.filter((r) => r.status === "pending").sort((x, y) => tsOf(y) - tsOf(x));
-      const closedRequests = allRequests.filter((r) => r.status !== "pending");
+      const requests = pendingRequests.sort((x, y) => tsOf(y) - tsOf(x));
       // v21p5：待審清單最多顯示最新 20 筆，避免被灌爆時畫面卡死；並提供清理按鈕。
       const SHOW_MAX = 20;
       const shownRequests = requests.slice(0, SHOW_MAX);
-      const cleanupBarHtml = (requests.length || closedRequests.length) ? `
+      const cleanupBarHtml = (requests.length || closedCount) ? `
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          ${closedRequests.length ? `<button class="secondary-btn small-btn" data-purge-closed>🧹 清除已結案申請（${closedRequests.length}）</button>` : ""}
+          ${closedCount ? `<button class="secondary-btn small-btn" data-purge-closed>🧹 清除已結案申請（${closedCount}）</button>` : ""}
           ${requests.length > 1 ? `<button class="secondary-btn small-btn" data-purge-pending style="color:var(--danger);">🗑️ 清除全部待審申請（${requests.length}）</button>` : ""}
         </div>
         ${requests.length > SHOW_MAX ? `<p style="font-size:12px;color:var(--danger);margin:0 0 8px;">⚠️ 待審申請共 ${requests.length} 筆，只顯示最新 ${SHOW_MAX} 筆。若不是預期中的人數，可能有人濫用邀請連結，建議撤銷該連結並清除待審申請。</p>` : ""}` : "";
@@ -2628,7 +2760,11 @@ function renderManageMembersModal() {
         };
         const closedBtn = wrap.querySelector("[data-purge-closed]");
         const pendingBtn = wrap.querySelector("[data-purge-pending]");
-        if (closedBtn) closedBtn.onclick = () => { if (confirm(`確定清除 ${closedRequests.length} 筆已結案（已核准／已拒絕）的申請紀錄嗎？不會影響已加入的成員。`)) run(closedRequests.map((r) => r.id), "已結案申請"); };
+        if (closedBtn) closedBtn.onclick = async () => {
+          if (!confirm(`確定清除 ${closedCount} 筆已結案（已核准／已拒絕）的申請紀錄嗎？不會影響已加入的成員。`)) return;
+          try { run(await loadClosedAccessRequestIds(), "已結案申請"); }
+          catch (err) { console.error(err); toast("清除失敗，請確認 Firestore Rules"); }
+        };
         if (pendingBtn) pendingBtn.onclick = () => { if (confirm(`確定清除全部 ${requests.length} 筆待審申請嗎？被清除的人需要重新申請。`)) run(requests.map((r) => r.id), "待審申請"); };
       };
       if (!requests.length) {
@@ -2735,7 +2871,7 @@ function renderManageMembersModal() {
       return toast("至少要有一位統籌人（owner）");
     }
     try {
-      await updateTripMembers(cleaned);
+      await updateTripMembers(cleaned, baseMembers);
       closeModal();
       toast("已更新成員設定");
     } catch (err) {

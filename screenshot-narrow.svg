@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1334" viewBox="0 0 750 1334">
+  <rect width="750" height="1334" fill="#f4f5f6"/>
+  <rect width="750" height="96" fill="#ffffff"/>
+  <text x="36" y="62" font-family="'Noto Sans TC',sans-serif" font-size="34" font-weight="700" fill="#20262b">🏖️ 行程規劃</text>
+  <rect x="36" y="140" width="678" height="220" rx="20" fill="#ffffff"/>
+  <text x="66" y="215" font-family="'Noto Sans TC',sans-serif" font-size="36" font-weight="700" fill="#20262b">第 1 天 · 抵達</text>
+  <text x="66" y="280" font-family="'Noto Sans TC',sans-serif" font-size="28" fill="#75808a">09:00 機場 → 飯店 → 老街</text>
+  <rect x="36" y="400" width="678" height="220" rx="20" fill="#ffffff"/>
+  <text x="66" y="475" font-family="'Noto Sans TC',sans-serif" font-size="36" font-weight="700" fill="#20262b">第 2 天 · 海邊</text>
+  <text x="66" y="540" font-family="'Noto Sans TC',sans-serif" font-size="28" fill="#75808a">沙灘 · 浮潛 · 夜市晚餐</text>
+  <rect x="36" y="660" width="678" height="220" rx="20" fill="#ffffff"/>
+  <text x="66" y="735" font-family="'Noto Sans TC',sans-serif" font-size="36" font-weight="700" fill="#20262b">💰 分帳結算</text>
+  <text x="66" y="800" font-family="'Noto Sans TC',sans-serif" font-size="28" fill="#3d6079">自動計算，誰也不吃虧</text>
+  <rect x="36" y="930" width="678" height="300" rx="20" fill="#0e6b64"/>
+  <text x="66" y="1030" font-family="'Noto Sans TC',sans-serif" font-size="36" font-weight="700" fill="#ffffff">離線也能用</text>
+  <text x="66" y="1100" font-family="'Noto Sans TC',sans-serif" font-size="28" fill="#cfe3de">加入主畫面，沒網路也能打開</text>
+</svg>

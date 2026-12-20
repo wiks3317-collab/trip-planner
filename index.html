@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <!-- v21p6：離線支援（PWA）。manifest 讓手機可「加到主畫面」；sw.js 讓網站本身在斷網時也能打開。 -->
 <link rel="manifest" href="manifest.webmanifest" />
-<meta name="theme-color" content="#3d6079" />
+<meta name="theme-color" content="#ffffff" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <!-- 不讓搜尋引擎收錄本站（Google、Bing 等都會遵守） -->
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
@@ -19,14 +19,21 @@
 <meta property="og:title" content="旅行行程規劃工具" />
 <meta property="og:description" content="多人協作排行程、記支出、自動分帳結算，可加入手機主畫面離線使用。" />
 <meta property="og:url" content="https://wiks3317-collab.github.io/trip-planner/" />
-<meta property="og:image" content="https://wiks3317-collab.github.io/trip-planner/icon-512.png" />
-<meta name="twitter:card" content="summary" />
+<meta property="og:image" content="https://wiks3317-collab.github.io/trip-planner/og-image.svg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://wiks3317-collab.github.io/trip-planner/og-image.svg" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8F%96%EF%B8%8F</text></svg>" />
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script src="theme-init.js?v=21p37"></script>
-<link rel="stylesheet" href="style.css" />
+<link rel="modulepreload" href="app.js?v=21p38" />
+<link rel="modulepreload" href="firebase-config.js?v=21p38" />
+<link rel="modulepreload" href="html-utils.js?v=21p38" />
+<script src="theme-init.js?v=21p38"></script>
+<link rel="stylesheet" href="style.css?v=21p38" />
 </head>
 <body>
 
@@ -34,7 +41,7 @@
 
   <!-- 頂部列 -->
   <header id="app-header">
-    <button id="menu-toggle-btn" class="icon-btn" title="行程選單">☰</button>
+    <button id="menu-toggle-btn" class="icon-btn" title="行程選單" aria-label="行程選單" aria-expanded="false" aria-controls="trip-menu">☰</button>
     <div id="header-title">
       <span id="header-trip-name">旅行行程規劃工具</span>
       <button id="rename-trip-btn" class="icon-btn hidden" title="重新命名行程" style="font-size:13px;">✏️</button>
@@ -76,7 +83,7 @@
 
   <!-- 通用 Modal 容器 -->
   <div id="modal-overlay" class="hidden">
-    <div id="modal-box"></div>
+    <div id="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title"></div>
   </div>
 
   <!-- 景點詳細面板（彈出式，取代整頁跳轉） -->
@@ -91,8 +98,8 @@
   </div>
 
   <!-- Toast 提示 -->
-  <div id="toast-container"></div>
+  <div id="toast-container" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="boot.js?v=21p37"></script>
+  <script src="boot.js?v=21p38"></script>
 </body>
 </html>
