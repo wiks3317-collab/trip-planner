@@ -1,8 +1,8 @@
 // 天數/景點 UI：確認框、時間欄位、天數與景點 modal、內容區塊編輯、景點頁、願望編輯。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p42";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p42";
-import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p42";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p43";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p43";
+import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p43";
 
 export function createSpotUi({ state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary, isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref, spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks, deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish, loadMoreWishes }) {
 function openConfirm(message, onConfirm) {

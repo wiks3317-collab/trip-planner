@@ -1,3 +1,7 @@
+/* 統一設計代幣規範（4 站共用命名）：--bg / --card-bg / --text / --text-muted /
+   --border / --surface-muted / --primary / --on-primary / --accent / --danger /
+   --font-body / --font-heading / --radius-sm|md|lg。
+   本站為規範來源；stock / Tools 以 var() 別名映射、game 以節日主題層映射。 */
 :root {
   /* ---- v21p12：色彩主題（參照 index_v5 的 7 組配色）----
      預設＝淺色。「跟隨系統」在系統為深色時自動套用深色；其餘主題由 <html data-theme="..."> 決定；
