@@ -34,10 +34,79 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('canManageMembers', false) == true;
     }
 
-    // 天數／景點的基本欄位驗證（寬鬆：欄位不存在或為 null 都放行，避免影響既有資料）。
+    // 天數／景點的欄位驗證（寬鬆：欄位不存在或為 null 都放行，避免影響既有資料；
+    // 但欄位一旦存在，型別與長度必須合理）。欄位清單對照 itinerary-store.js 與
+    // travel-ui.js 的實際寫入（title/date/time/order/blocks/地點/交通模式等）。
+    // 不加 keys().hasOnly：搬移景點與管理員匯入是整包複製既有文件，
+    // 舊資料若有歷史欄位，加 hasOnly 會讓搬移／匯入整批失敗。
+    // blocks 上限 500 段：Rules 無法逐段檢查內容長度，整份文件另有 Firestore 1MB 硬上限。
     function validContentDoc(data) {
       return (!('title' in data) || data.title == null || (data.title is string && data.title.size() <= 500))
-        && (!('blocks' in data) || data.blocks == null || (data.blocks is list && data.blocks.size() <= 500));
+        && (!('blocks' in data) || data.blocks == null || (data.blocks is list && data.blocks.size() <= 500))
+        && (!('date' in data) || data.date == null || (data.date is string && data.date.size() <= 30))
+        && (!('time' in data) || data.time == null || (data.time is string && data.time.size() <= 30))
+        && (!('order' in data) || data.order is number)
+        && (!('blocksVersion' in data) || (data.blocksVersion is int && data.blocksVersion >= 0))
+        && (!('blocksUpdatedAt' in data) || data.blocksUpdatedAt is timestamp)
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('mapUrl' in data) || data.mapUrl == null || (data.mapUrl is string && data.mapUrl.size() <= 2000))
+        && (!('placeId' in data) || data.placeId == null || (data.placeId is string && data.placeId.size() <= 300))
+        && (!('placeName' in data) || data.placeName == null || (data.placeName is string && data.placeName.size() <= 300))
+        && (!('placeAddress' in data) || data.placeAddress == null || (data.placeAddress is string && data.placeAddress.size() <= 500))
+        && (!('placeSource' in data) || data.placeSource == null || (data.placeSource is string && data.placeSource.size() <= 20))
+        && (!('lat' in data) || data.lat == null || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+        && (!('lng' in data) || data.lng == null || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+        && (!('travelModeToNext' in data) || data.travelModeToNext == null || (data.travelModeToNext is string && data.travelModeToNext.size() <= 20))
+        && (!('travelMode' in data) || data.travelMode == null || (data.travelMode is string && data.travelMode.size() <= 20))
+        && (!('showTravel' in data) || data.showTravel is bool)
+        && (!('travelManualToNext' in data) || data.travelManualToNext == null || (data.travelManualToNext is map && data.travelManualToNext.size() <= 5));
+    }
+
+    // 許願池留言欄位驗證。欄位清單對照 wish-store.js 的 create 寫入；
+    // authorUid 是所有權依據（必填、非空）；authorName 是成員顯示名，
+    // Rules 無法逐一比對 members 清單驗證它等於本人成員名，故只驗型別與長度，
+    // 真正的身份綁定靠 authorUid（唯讀成員建立時必須等於登入者，見 wishes 規則；
+    // 更新時作者三欄位一律不可竄改）。
+    function validWish(data) {
+      return data.keys().hasOnly(['text', 'imageUrl', 'mapUrl', 'mapAddress', 'authorId', 'authorUid', 'authorName', 'createdAt'])
+        && data.authorUid is string
+        && data.authorUid.size() > 0
+        && data.authorUid.size() <= 128
+        && (!('text' in data) || (data.text is string && data.text.size() <= 5000))
+        && (!('authorName' in data) || (data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50))
+        && (!('authorId' in data) || data.authorId == null || (data.authorId is string && data.authorId.size() <= 100))
+        && (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 2000))
+        && (!('mapUrl' in data) || data.mapUrl == null || (data.mapUrl is string && data.mapUrl.size() <= 2000))
+        && (!('mapAddress' in data) || data.mapAddress == null || (data.mapAddress is string && data.mapAddress.size() <= 500))
+        && (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    // 行程主文件的已知欄位清單（對照 app.js createTrip／各 update 與 admin.js 匯入、停用、軟刪除）。
+    function tripFields() {
+      return ['name', 'members', 'ownerUid', 'access', 'authModelVersion', 'createdAt',
+        'currencies', 'fxRates', 'backgroundImageUrl', 'backgroundDim',
+        'disabled', 'disabledAt', 'disabledBy', 'disabledReason',
+        'deleted', 'deletedAt', 'deletedBy', 'deletedReason',
+        'importedAt', 'importedFrom'];
+    }
+
+    // 行程選填欄位的型別／大小驗證（欄位不存在或為 null 放行，不影響既有行程）。
+    function validTripOptional(data) {
+      return (!('currencies' in data) || data.currencies == null || (data.currencies is list && data.currencies.size() <= 20))
+        && (!('fxRates' in data) || data.fxRates == null || (data.fxRates is map && data.fxRates.size() <= 20))
+        && (!('backgroundImageUrl' in data) || data.backgroundImageUrl == null || (data.backgroundImageUrl is string && data.backgroundImageUrl.size() <= 2000))
+        && (!('backgroundDim' in data) || data.backgroundDim == null || (data.backgroundDim is number && data.backgroundDim >= 0 && data.backgroundDim <= 100))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('importedAt' in data) || data.importedAt is timestamp)
+        && (!('importedFrom' in data) || data.importedFrom == null || (data.importedFrom is string && data.importedFrom.size() <= 128))
+        && (!('disabled' in data) || data.disabled is bool)
+        && (!('deleted' in data) || data.deleted is bool)
+        && (!('disabledReason' in data) || data.disabledReason == null || (data.disabledReason is string && data.disabledReason.size() <= 500))
+        && (!('deletedReason' in data) || data.deletedReason == null || (data.deletedReason is string && data.deletedReason.size() <= 500))
+        && (!('disabledBy' in data) || data.disabledBy == null || (data.disabledBy is string && data.disabledBy.size() <= 128))
+        && (!('deletedBy' in data) || data.deletedBy == null || (data.deletedBy is string && data.deletedBy.size() <= 128))
+        && (!('disabledAt' in data) || data.disabledAt == null || data.disabledAt is timestamp)
+        && (!('deletedAt' in data) || data.deletedAt == null || data.deletedAt is timestamp);
     }
 
     function tripDoc(tripId) {
@@ -83,8 +152,10 @@ service cloud.firestore {
         && data.members.size() > 0
         && data.members.size() <= 100
         && data.access is map
+        && data.access.size() <= 100
         && data.authModelVersion == 2
         && data.ownerUid is string
+        && data.ownerUid.size() <= 128
         && data.access[data.ownerUid] == 'owner';
     }
 
@@ -111,21 +182,34 @@ service cloud.firestore {
         && data.keys().hasOnly(['type', 'list', 'createdBy', 'createdAt']);
     }
 
+    // 記帳欄位清單（對照 expense-store.js 的 normalizeExpense + createdByUid/createdAt）。
+    function expenseFields() {
+      return ['title', 'amountCents', 'currency', 'payerId', 'splitWith', 'date', 'note', 'createdByUid', 'createdAt'];
+    }
+
     function validExpense(data) {
       return data.title is string
         && data.title.size() > 0
         && data.title.size() <= 500
         && data.amountCents is int
         && data.amountCents > 0
+        && data.amountCents <= 100000000000
         && data.currency is string
         && data.currency.size() > 0
         && data.currency.size() <= 10
         && data.payerId is string
+        && data.payerId.size() > 0
+        && data.payerId.size() <= 100
         && data.splitWith is list
+        && data.splitWith.size() > 0
+        && data.splitWith.size() <= 100
         && data.date is string
         && data.date.size() > 0
         && data.date.size() <= 30
-        && data.createdByUid is string;
+        && (!('note' in data) || (data.note is string && data.note.size() <= 2000))
+        && data.createdByUid is string
+        && data.createdByUid.size() <= 128
+        && (!('createdAt' in data) || data.createdAt is timestamp);
     }
 
     function protectedTripFieldsUnchanged(tripId) {
@@ -190,6 +274,8 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.name is string
         && validTripBase(request.resource.data)
+        && validTripOptional(request.resource.data)
+        && request.resource.data.keys().hasOnly(tripFields())
         && request.resource.data.access[request.auth.uid] == 'owner';
 
       // v21p3：行程主文件包含成員與權限資訊，只允許已綁定成員或系統管理員讀取。
@@ -210,6 +296,8 @@ service cloud.firestore {
           && tripActive(tripId)
           && protectedTripFieldsUnchanged(tripId)
           && validTripBase(request.resource.data)
+          && validTripOptional(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(tripFields())
         )
         || (
           signedIn()
@@ -221,6 +309,7 @@ service cloud.firestore {
           // 編輯者只能改這些欄位（行程名稱、幣別、匯率、背景）；成員與權限只有統籌人能改。
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['name', 'currencies', 'fxRates', 'backgroundImageUrl', 'backgroundDim'])
+          && validTripOptional(request.resource.data)
         )
 
         // 系統管理員專用：只能切換 disabled／disabledAt／disabledBy 這三個欄位（停用／恢復行程），
@@ -241,6 +330,7 @@ service cloud.firestore {
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 200
+          && validTripOptional(request.resource.data)
         )
         // 軟刪除／還原：只能切換 deleted 相關欄位，資料本身完全保留。
         || (
@@ -282,16 +372,27 @@ service cloud.firestore {
           // 統籌人與編輯者維持原本權限（可管理所有留言、搬移景點時複製留言）。停用中的行程一律不可寫入。
           match /wishes/{wishId} {
             allow read: if canReadContent(tripId);
-            allow update, delete: if isAdminEditor();
+            allow delete: if isAdminEditor();
+            allow update: if isAdminEditor() && validWish(request.resource.data);
+            // 建立：唯讀成員的 authorUid 必須等於登入者本人（不可冒名留言）。
+            // 編輯者／統籌人不強制 authorUid == 自己，因為搬移景點（moveSpotToDay）
+            // 會整包複製他人留言到新景點、保留原作者；編輯者本來就能管理全部留言，
+            // 冒名風險不因此增加。所有建立都必須通過 validWish（欄位白名單＋長度上限）。
             allow create: if tripActive(tripId)
+              && validWish(request.resource.data)
               && (canEdit(tripId)
                 || (canReadContent(tripId)
                   && request.resource.data.authorUid == request.auth.uid));
+            // 更新：作者三欄位（authorUid/authorId/authorName）一律不可竄改，
+            // 編輯者改他人留言內容時也一樣；編輯留言的 UI 只送 text/imageUrl/mapUrl/mapAddress。
             allow update: if tripActive(tripId)
+              && validWish(request.resource.data)
+              && request.resource.data.get('authorUid', null) == resource.data.get('authorUid', null)
+              && request.resource.data.get('authorId', null) == resource.data.get('authorId', null)
+              && request.resource.data.get('authorName', null) == resource.data.get('authorName', null)
               && (canEdit(tripId)
                 || (canReadContent(tripId)
-                  && resource.data.get('authorUid', null) == request.auth.uid
-                  && request.resource.data.get('authorUid', null) == request.auth.uid));
+                  && resource.data.get('authorUid', null) == request.auth.uid));
             allow delete: if tripActive(tripId)
               && (canEdit(tripId)
                 || (canReadContent(tripId)
@@ -304,6 +405,7 @@ service cloud.firestore {
         allow read: if canReadContent(tripId);
         allow update: if isAdminEditor()
           && request.resource.data.get('createdByUid', null) == resource.data.get('createdByUid', null)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(expenseFields())
           && validExpense(request.resource.data);
         allow delete: if isAdminEditor();
 
@@ -311,11 +413,13 @@ service cloud.firestore {
         allow create: if canReadContent(tripId)
           && tripActive(tripId)
           && request.resource.data.createdByUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(expenseFields())
           && validExpense(request.resource.data);
 
         // 所有角色都不得在更新時竄改建立者 UID；owner/editor 可管理全部，
         // viewer 僅可修改自己建立的明細。停用中的行程不可修改。
         allow update: if tripActive(tripId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(expenseFields())
           && ((canEdit(tripId)
               && request.resource.data.get('createdByUid', null) == resource.data.get('createdByUid', null)
               && validExpense(request.resource.data))

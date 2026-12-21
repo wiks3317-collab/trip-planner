@@ -5,7 +5,7 @@ if (window.top !== window.self) {
 }
 
 // 取代原本 admin.html 上的內嵌 onerror（CSP 不允許）。
-import("./admin.js?v=21p43").catch(function (err) {
+import("./admin.js?v=21p44").catch(function (err) {
   var root = document.getElementById("admin-root");
   if (!root) return;
   root.innerHTML = "";
@@ -15,6 +15,6 @@ import("./admin.js?v=21p43").catch(function (err) {
   h.textContent = "管理後台載入失敗";
   var p = document.createElement("p");
   p.className = "admin-muted";
-  p.textContent = "管理程式載入失敗，請重新整理頁面；若仍發生，請確認 GitHub Pages 已部署最新 v21p43 檔案。" + (err && err.message ? "（" + err.message + "）" : "");
+  p.textContent = "管理程式載入失敗，請重新整理頁面；若仍發生，請確認 GitHub Pages 已部署最新 v21p44 檔案。" + (err && err.message ? "（" + err.message + "）" : "");
   card.appendChild(h); card.appendChild(p); root.appendChild(card);
 });

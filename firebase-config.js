@@ -1,7 +1,7 @@
 // ============================================================
 // Firebase 設定檔
-// 請依照 README.md 的教學，建立你自己的 Firebase 專案後，
-// 把下面的設定值換成你自己的（在 Firebase 主控台 > 專案設定 > 你的應用程式 可以找到）
+// 專案設定值集中在 firebase-options.js；要換成自己的 Firebase 專案，
+// 改該檔即可（值在 Firebase 主控台 > 專案設定 > 你的應用程式 可以找到）
 // ============================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -25,7 +25,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p43"; // 設定值集中在 firebase-options.js
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p44"; // 設定值集中在 firebase-options.js
 
 const app = initializeApp(firebaseConfig);
 
