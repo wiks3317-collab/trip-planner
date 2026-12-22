@@ -12,9 +12,11 @@ export function createMembersUi(deps) {
     deleteAccessRequests,
     deleteInviteLink,
     doc,
+    ensureRecentAuth,
     escapeHtml,
     failMsg,
     getDoc,
+    inviteDefaults,
     inviteLinkStatus,
     inviteLinkStatusLabel,
     inviteUrlOf,
@@ -55,7 +57,7 @@ function renderManageMembersModal() {
   function uidPanelBodyHtml(m) {
     const uids = m.uids;
     return `
-      <div class="u-font-size-12px u-color-var-text-muted u-margin-bottom-6px">改用 Google 登入後，同一個人在各裝置的 UID 都一樣，通常不需要手動處理。只有當同一個人換了另一個 Google 帳號（或要保留舊的匿名身份）時，才需要把另一個 UID 加進來共用權限。核准「編輯權限申請」時也會自動加進來。</div>
+      <div class="u-font-size-12px u-color-var-text-muted u-margin-bottom-6px">改用 Google 登入後，同一個人在各裝置的 UID 都一樣，通常不需要手動處理。只有當同一個人換了另一個 Google 帳號（或要保留舊的匿名身份）時，才需要把另一個 UID 加進來共用權限。核准「加入申請」時也會自動加進來。</div>
       ${uids.length ? uids.map((uid) => {
         const isProtectedOwnerUid = uid === state.trip.ownerUid;
         return `
@@ -293,14 +295,16 @@ function renderManageMembersModal() {
 
   async function renderInviteLinksSection() {
     const wrap = document.getElementById("invite-links-wrap");
+    // 安全預設：7 天到期、最多核准 5 次（已預填）；統籌人可改，清空才表示永久／無限次。
+    const defaults = inviteDefaults();
     wrap.innerHTML = `
       <div class="u-display-flex u-gap-6px u-flex-wrap-wrap u-margin-bottom-6px">
         <input type="text" id="new-invite-label" placeholder="連結用途（選填，例如：家族群組）" class="u-flex-1 u-min-width-140px u-padding-8px u-border-1px-solid-var-border u-border-radius-8px u-font-size-13px">
-        <input type="datetime-local" id="new-invite-expiry" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px u-font-size-13px">
-        <input type="number" min="1" max="10000" id="new-invite-maxuses" placeholder="次數上限（留空=無限）" class="u-width-150px u-padding-8px u-border-1px-solid-var-border u-border-radius-8px u-font-size-13px">
+        <input type="datetime-local" id="new-invite-expiry" value="${toDatetimeLocalValue(defaults.expiresAt)}" aria-label="邀請連結到期時間（預設 7 天後）" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px u-font-size-13px">
+        <input type="number" min="1" max="10000" id="new-invite-maxuses" value="${defaults.maxUses}" placeholder="次數上限（預設 5）" aria-label="邀請連結使用次數上限（預設 5 次）" class="u-width-150px u-padding-8px u-border-1px-solid-var-border u-border-radius-8px u-font-size-13px">
         <button class="primary-btn small-btn" id="create-invite-btn">＋ 建立邀請連結</button>
       </div>
-      <p class="u-font-size-11px u-color-var-text-muted u-margin-0-0-10px">到期時間與次數上限都留空表示無限制；建立後仍可隨時回來調整，也可以同時建立多組（例如分別給不同群組）。</p>
+      <p class="u-font-size-11px u-color-var-text-muted u-margin-0-0-10px">預設 7 天到期、最多核准 5 次；可自行調整，清空欄位才表示永久有效／無限次。建立後仍可隨時回來調整，也可以同時建立多組（例如分別給不同群組）。</p>
       <div id="invite-links-list"><p class="u-color-var-text-muted u-font-size-13px">載入中...</p></div>
     `;
     document.getElementById("create-invite-btn").addEventListener("click", async () => {
@@ -318,9 +322,10 @@ function renderManageMembersModal() {
           toast(shortlinkErrorMessage(result.error));
         } else {
           toast("已建立邀請連結");
+          const nextDefaults = inviteDefaults();
           document.getElementById("new-invite-label").value = "";
-          document.getElementById("new-invite-expiry").value = "";
-          document.getElementById("new-invite-maxuses").value = "";
+          document.getElementById("new-invite-expiry").value = toDatetimeLocalValue(nextDefaults.expiresAt);
+          document.getElementById("new-invite-maxuses").value = nextDefaults.maxUses;
           await renderInviteLinksList();
         }
       } catch (err) {
@@ -338,7 +343,7 @@ function renderManageMembersModal() {
     <div id="manage-members-wrap"></div>
     <button class="u-margin-top-4px secondary-btn small-btn" id="manage-add-member-btn">＋ 新增成員</button>
     <div class="u-border-top-1px-dashed-var-border u-margin-top-16px u-padding-top-12px">
-      <h4 class="u-margin-0-0-8px">編輯權限申請</h4>
+      <h4 class="u-margin-0-0-8px">加入申請（新成員預設唯讀，之後可再升級為可編輯）</h4>
       <div id="access-requests-wrap"><p class="u-color-var-text-muted u-font-size-13px">載入中...</p></div>
     </div>
     <div class="u-border-top-1px-dashed-var-border u-margin-top-16px u-padding-top-12px">
@@ -437,21 +442,26 @@ function renderManageMembersModal() {
         const approvedSoFar = link?.usedCount || 0;
         const atCap = link?.maxUses ? approvedSoFar>= link.maxUses : false;
         const reqName = String(r.requestedName || "").trim();
+        const reqEmail = String(r.requestedEmail || "").trim();
         // 申請人填的名字剛好等於某位現有成員時，預先選好那位成員（統籌人仍可改）。
         const nameMatch = reqName ? candidates.find((m) => String(m.name || "").trim().toLowerCase() === reqName.toLowerCase()) : null;
         const newLabel = reqName ? `「${escapeHtml(reqName)}」` : "新成員";
         return `
         <div class="u-padding-10px u-margin-bottom-8px card">
           <div class="u-font-size-14px u-font-weight-600 u-word-break-break-all">${reqName ? `👤 ${escapeHtml(reqName)}` : "👤 （未填名稱）"}</div>
+          <div class="u-font-size-12px u-word-break-break-all u-margin-top-2px">✉️ ${reqEmail ? escapeHtml(reqEmail) : "（舊申請未提供 email，請核對 UID）"}</div>
           <div class="u-font-size-12px u-word-break-break-all u-margin-top-2px">UID：${escapeHtml(r.requestedUid)}</div>
           ${link ? `<div class="u-font-size-11px u-color-var-text-muted u-margin-top-2px">來源連結：${escapeHtml(link.label || "（未命名連結）")}${link.maxUses ? `　已核准 ${approvedSoFar} ／ ${link.maxUses} 次` : ""}</div>` : ""}
           ${atCap ? `<div class="u-font-size-11px u-color-var-danger u-margin-top-2px">⚠️ 這組連結已達你設定的次數上限，核准前會再次跟你確認。</div>` : ""}
           <div class="u-display-flex u-gap-6px u-align-items-center u-margin-top-8px">
             <select data-request-member="${escapeHtml(r.id)}" class="u-flex-1 u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
               <option value="">選擇要綁定的成員</option>
-              <option value="${NEW_MEMBER_EDITOR}" ${!nameMatch && reqName ? "selected" : ""}>＋ 新增${newLabel}為成員（可編輯）</option>
-              <option value="${NEW_MEMBER_VIEWER}">＋ 新增${newLabel}為成員（唯讀）</option>
-              ${candidates.map((m) => `<option value="${escapeHtml(m.id)}" ${nameMatch && nameMatch.id === m.id ? "selected" : ""}>綁定到既有成員：${escapeHtml(m.name)}（${permLabel(m.permission)}）</option>`).join("")}
+              <option value="${NEW_MEMBER_VIEWER}" ${!nameMatch && reqName ? "selected" : ""}>＋ 新增${newLabel}為成員（唯讀，預設）</option>
+              <option value="${NEW_MEMBER_EDITOR}">＋ 新增${newLabel}為成員（可編輯）</option>
+              ${candidates.map((m) => {
+                const isUpgrade = m.uids.includes(r.requestedUid) && m.permission === "viewer";
+                return `<option value="${escapeHtml(m.id)}" ${nameMatch && nameMatch.id === m.id ? "selected" : ""}>${isUpgrade ? `升級既有成員：${escapeHtml(m.name)}（唯讀 → 可編輯）` : `綁定到既有成員：${escapeHtml(m.name)}（${permLabel(m.permission)}，權限不變）`}</option>`;
+              }).join("")}
             </select>
             <button class="primary-btn small-btn" data-approve-request="${escapeHtml(r.id)}">核准</button>
             <button class="secondary-btn small-btn" data-reject-request="${escapeHtml(r.id)}">拒絕</button>
@@ -471,6 +481,7 @@ function renderManageMembersModal() {
             await syncMembersFromServer();
             await loadRequestsSection();
           } catch (err) {
+            if (err && err.cancelled) { btn.disabled = false; return; }
             // 次數上限的判斷在 Transaction 內用最新資料重新核對，這裡才是唯一可信的「已達上限」時機；
             // 跳出確認後若統籌人仍要核准，會帶 overrideCap 重新呼叫一次。
             if (err && err.capReached) {
@@ -515,7 +526,7 @@ function renderManageMembersModal() {
   }
   loadRequestsSection();
   document.getElementById("manage-add-member-btn").addEventListener("click", () => {
-    members.push({ id: newLocalId(), name: "", permission: "editor", uid: null, uids: [] });
+    members.push({ id: newLocalId(), name: "", permission: "viewer", uid: null, uids: [] }); // 新成員預設唯讀，統籌人可再升級
     renderRows();
   });
   document.getElementById("manage-cancel").onclick = closeModal;
@@ -525,6 +536,17 @@ function renderManageMembersModal() {
     if (!cleaned.some((m) => m.permission === "owner")) {
       return toast("至少要有一位統籌人（owner）");
     }
+    // 移除成員／變更權限／移除 UID 屬於高風險操作：儲存前先重新驗證 Google 登入。
+    // 只改名稱或新增成員欄位不要求驗證，避免日常操作被打擾。
+    const baseById = new Map(baseMembers.map((m) => [m.id, m]));
+    const highRisk = baseMembers.some((b) => !cleaned.some((m) => m.id === b.id))
+      || cleaned.some((m) => {
+        const b = baseById.get(m.id);
+        if (!b) return false;
+        return m.permission !== b.permission
+          || memberUids(b).some((u) => !memberUids(m).includes(u));
+      });
+    if (highRisk && !(await ensureRecentAuth("移除成員／變更權限"))) return;
     try {
       await updateTripMembers(cleaned, baseMembers);
       closeModal();

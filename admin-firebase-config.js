@@ -20,6 +20,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  reauthenticateWithPopup,
   signInWithRedirect,
   getRedirectResult,
   signOut,
@@ -27,7 +28,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p45"; // 設定值集中在 firebase-options.js
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p46"; // 設定值集中在 firebase-options.js
 
 // 用不同的 app 名稱（"admin"）初始化，避免萬一同一個瀏覽器分頁裡
 // 同時載入到一般頁面邏輯時互相干擾（正常情況下 admin.html 與
@@ -59,8 +60,21 @@ async function adminSignIn() {
   }
 }
 
+// 高風險操作重新驗證：用 reauthenticate（而非重新 signIn）確保還是同一個管理員帳號，
+// 不會在驗證過程中被換成另一個 Google 帳號。
+async function adminReauthenticate() {
+  const cur = auth.currentUser;
+  if (!cur) throw new Error("尚未登入");
+  const provider = new GoogleAuthProvider();
+  if (cur.email) provider.setCustomParameters({ login_hint: cur.email });
+  const cred = await reauthenticateWithPopup(cur, provider);
+  if (cred.user.uid !== cur.uid) throw new Error("重新驗證的帳號與目前登入身份不同，已取消操作");
+  await cred.user.getIdToken(true);
+  return cred.user;
+}
+
 async function adminSignOut() {
   await signOut(auth);
 }
 
-export { adminApp, db, auth, googleProvider, adminSignIn, adminSignOut, onAuthStateChanged };
+export { adminApp, db, auth, googleProvider, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged };

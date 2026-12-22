@@ -164,6 +164,7 @@ service cloud.firestore {
         && data.tripId == tripId
         && data.createdBy is string
         && data.revoked is bool
+        && (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp)
         && (!('maxUses' in data) || data.maxUses == null || (data.maxUses is int && data.maxUses > 0 && data.maxUses <= 10000))
         && (!('usedCount' in data) || (data.usedCount is int && data.usedCount >= 0));
     }
@@ -172,6 +173,17 @@ service cloud.firestore {
     function validRequestedName(data) {
       return !('requestedName' in data)
         || (data.requestedName is string && data.requestedName.size() >= 1 && data.requestedName.size() <= 30);
+    }
+
+    // 申請者 email（選填，舊申請沒有）：一旦提供，必須等於登入 token 的 email，
+    // 讓統籌人審核時看到的 email 無法冒填。匿名身份 token 沒有 email，就不能填。
+    function validRequestedEmail(data) {
+      return !('requestedEmail' in data)
+        || (data.requestedEmail is string
+          && data.requestedEmail.size() >= 3
+          && data.requestedEmail.size() <= 254
+          && 'email' in request.auth.token
+          && data.requestedEmail == request.auth.token.email);
     }
 
     function validSyncShortlink(data) {
@@ -241,7 +253,12 @@ service cloud.firestore {
         && inviteDoc(request.resource.data.inviteCode).data.revoked == false
         && (!('expiresAt' in inviteDoc(request.resource.data.inviteCode).data)
           || inviteDoc(request.resource.data.inviteCode).data.expiresAt == null
-          || request.time < inviteDoc(request.resource.data.inviteCode).data.expiresAt);
+          || request.time < inviteDoc(request.resource.data.inviteCode).data.expiresAt)
+        // 已達次數上限的連結不能再送新申請（usedCount 由核准 Transaction 原子遞增）。
+        && (!('maxUses' in inviteDoc(request.resource.data.inviteCode).data)
+          || inviteDoc(request.resource.data.inviteCode).data.maxUses == null
+          || inviteDoc(request.resource.data.inviteCode).data.get('usedCount', 0)
+            < inviteDoc(request.resource.data.inviteCode).data.maxUses);
     }
 
     // 行程「內容」（days / spots / wishes / expenses）只有已綁定成員身份的 UID，
@@ -294,6 +311,13 @@ service cloud.firestore {
       allow update: if (
           isOwner(tripId)
           && tripActive(tripId)
+          // 高風險變更（access 權限表變動＝核准加入／移除成員／改權限，或切換
+          // deleted／disabled）要求 15 分鐘內重新驗證過 Google 登入；改名稱、
+          // 幣別、背景等日常操作不受影響。前端 ensureRecentAuth 會先引導驗證。
+          && ((request.resource.data.access == resource.data.access
+              && request.resource.data.get('deleted', false) == resource.data.get('deleted', false)
+              && request.resource.data.get('disabled', false) == resource.data.get('disabled', false))
+            || recentlyAuthenticated())
           && protectedTripFieldsUnchanged(tripId)
           && validTripBase(request.resource.data)
           && validTripOptional(request.resource.data)
@@ -465,8 +489,9 @@ service cloud.firestore {
       match /accessRequests/{requestId} {
         allow create: if signedIn()
           && requestId == request.auth.uid
-          && request.resource.data.keys().hasOnly(['requestedUid', 'status', 'createdAt', 'inviteCode', 'requestedName'])
+          && request.resource.data.keys().hasOnly(['requestedUid', 'status', 'createdAt', 'inviteCode', 'requestedName', 'requestedEmail'])
           && validRequestedName(request.resource.data)
+          && validRequestedEmail(request.resource.data)
           && request.resource.data.requestedUid == request.auth.uid
           && request.resource.data.status == 'pending'
           && request.resource.data.inviteCode is string
@@ -491,8 +516,9 @@ service cloud.firestore {
             && (resource.data.status == 'rejected' || resource.data.status == 'approved')
             && request.resource.data.requestedUid == resource.data.requestedUid
             && request.resource.data.status == 'pending'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'inviteCode', 'requestedName'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'inviteCode', 'requestedName', 'requestedEmail'])
             && validRequestedName(request.resource.data)
+            && validRequestedEmail(request.resource.data)
             && canRequestAccess(tripId));
         // v21p5：原本一律禁止刪除，導致有人拿邀請代碼灌爆申請後永遠清不掉。
         // 現在統籌人可清理自己行程的申請（含待審／已結案）；具編輯權限的系統管理員需 15 分鐘內重新登入。

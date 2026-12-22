@@ -20,12 +20,14 @@ import {
   linkWithRedirect,
   getRedirectResult,
   signInWithCredential,
+  reauthenticateWithPopup,
+  reauthenticateWithRedirect,
   signOut,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p45"; // 設定值集中在 firebase-options.js
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p46"; // 設定值集中在 firebase-options.js
 
 const app = initializeApp(firebaseConfig);
 
@@ -162,6 +164,37 @@ export async function googleSignIn() {
     }
     throw err;
   }
+}
+
+// 高風險操作（移除成員／改權限／核准加入）前的重新驗證：
+export async function reauthenticateGoogle() {
+  const cur = auth.currentUser;
+  if (!cur) throw new Error("尚未登入");
+  if (cur.isAnonymous) {
+    // 舊版匿名身份沒有 Google 憑證可重新驗證；改走連結 Google 帳號（同一個 UID，
+    // 行程與權限不變），連結成功同時刷新 auth_time。
+    const r = await googleSignIn();
+    if (r.redirecting) return { redirecting: true };
+    if (!auth.currentUser || auth.currentUser.uid !== cur.uid) {
+      throw new Error("重新驗證的帳號與目前登入身份不同，已取消操作");
+    }
+    await auth.currentUser.getIdToken(true);
+    return { redirecting: false };
+  }
+  const provider = new GoogleAuthProvider();
+  // login_hint 讓 Google 預選目前帳號；reauthenticate 本身也會擋下換帳號。
+  if (cur.email) provider.setCustomParameters({ login_hint: cur.email });
+  if (isStandalonePwa()) {
+    // standalone PWA popup 不可靠，改走 redirect；頁面會離開，操作不會自動續行，
+    // 回來後請重新執行一次（auth_time 已刷新，屆時不會再要求驗證）。
+    await reauthenticateWithRedirect(cur, provider);
+    return { redirecting: true };
+  }
+  const r = await reauthenticateWithPopup(cur, provider);
+  if (r.user.uid !== cur.uid) throw new Error("重新驗證的帳號與目前登入身份不同，已取消操作");
+  // 強制刷新 ID token，讓 Firestore Rules 立刻看到新的 auth_time。
+  await r.user.getIdToken(true);
+  return { redirecting: false };
 }
 
 export async function appSignOut() {

@@ -1,0 +1,16 @@
+# Dependabot：每週檢查更新，開 PR 供人工確認後合併（不會自動合併）。
+# trip-planner 無 package.json / requirements.txt，只有 GitHub Actions 需要追蹤
+# （SHA 釘版的 action 靠這個開 PR 更新 SHA 與版本註解）。
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"

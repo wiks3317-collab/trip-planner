@@ -3,29 +3,29 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, appSignOut } from "./firebase-config.js?v=21p45";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p45";
-import { fetchExchangeRate } from "./currency.js?v=21p45";
-import { createExpenseStore } from "./expense-store.js?v=21p45";
-import { createItineraryStore } from "./itinerary-store.js?v=21p45";
-import { createWishStore } from "./wish-store.js?v=21p45";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p45";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p45";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p46";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p46";
+import { fetchExchangeRate } from "./currency.js?v=21p46";
+import { createExpenseStore } from "./expense-store.js?v=21p46";
+import { createItineraryStore } from "./itinerary-store.js?v=21p46";
+import { createWishStore } from "./wish-store.js?v=21p46";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p46";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p46";
 import {
   THEME_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p45";
-import { createSyncOffline } from "./sync-offline.js?v=21p45";
-import { createTravelUi } from "./travel-ui.js?v=21p45";
-import { createSpotUi } from "./spot-ui.js?v=21p45";
-import { createExpensesUi } from "./expenses-ui.js?v=21p45";
-import { endpointFor } from "./travel.js?v=21p45";
-import { createSettingsUi } from "./settings-ui.js?v=21p45";
-import { createShareUi } from "./share-ui.js?v=21p45";
-import { createAuthUi } from "./auth-ui.js?v=21p45";
-import { createTripHomeUi } from "./trip-home-ui.js?v=21p45";
-import { createMembersUi } from "./members-ui.js?v=21p45";
+} from "./appearance.js?v=21p46";
+import { createSyncOffline } from "./sync-offline.js?v=21p46";
+import { createTravelUi } from "./travel-ui.js?v=21p46";
+import { createSpotUi } from "./spot-ui.js?v=21p46";
+import { createExpensesUi } from "./expenses-ui.js?v=21p46";
+import { endpointFor } from "./travel.js?v=21p46";
+import { createSettingsUi } from "./settings-ui.js?v=21p46";
+import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p46";
+import { createAuthUi } from "./auth-ui.js?v=21p46";
+import { createTripHomeUi } from "./trip-home-ui.js?v=21p46";
+import { createMembersUi } from "./members-ui.js?v=21p46";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -327,7 +327,7 @@ const { renderTripHome } = createTripHomeUi({
   attachRequestAccessHandler: (...a) => attachRequestAccessHandler(...a), buildSegments, canEditItinerary, deleteDay, enableDragReorder, ensureCacheComplete, ensureTravelTimes, escapeHtml, moveSpot, navigate, openConfirm, openFlightModal, openSegmentModeModal, openTravelSettingsModal, renderAddSpotModal, renderContentBlocks, renderDaySelector, renderEditDayMetaModal, reorderSpotsByDrag, segId, state, toast, travelFailed, travelNeedsBetaNote, travelRowHtml, updateDayBlocks,
 });
 const { renderManageMembersModal } = createMembersUi({
-  NEW_MEMBER_EDITOR, NEW_MEMBER_VIEWER, approveAccessRequest, closeModal, copyText: (...a) => copyText(...a), countClosedAccessRequests, createTripInviteLink: (...a) => createTripInviteLink(...a), db, deleteAccessRequests, deleteInviteLink: (...a) => deleteInviteLink(...a), doc, escapeHtml, failMsg, getDoc, inviteLinkStatus: (...a) => inviteLinkStatus(...a), inviteLinkStatusLabel: (...a) => inviteLinkStatusLabel(...a), inviteUrlOf: (...a) => inviteUrlOf(...a), isOwner, loadAccessRequests, loadClosedAccessRequestIds, loadInviteLinks: (...a) => loadInviteLinks(...a), memberUids, newLocalId, openModal, parseDatetimeLocal: (...a) => parseDatetimeLocal(...a), permLabel: (...a) => permLabel(...a), rejectAccessRequest, setInviteLinkExpiry: (...a) => setInviteLinkExpiry(...a), setInviteLinkMaxUses: (...a) => setInviteLinkMaxUses(...a), shortlinkErrorMessage: (...a) => shortlinkErrorMessage(...a), state, toDatetimeLocalValue: (...a) => toDatetimeLocalValue(...a), toast, updateTripMembers,
+  NEW_MEMBER_EDITOR, NEW_MEMBER_VIEWER, approveAccessRequest, closeModal, copyText: (...a) => copyText(...a), countClosedAccessRequests, createTripInviteLink: (...a) => createTripInviteLink(...a), db, deleteAccessRequests, deleteInviteLink: (...a) => deleteInviteLink(...a), doc, escapeHtml, failMsg, getDoc, inviteLinkStatus: (...a) => inviteLinkStatus(...a), inviteLinkStatusLabel: (...a) => inviteLinkStatusLabel(...a), inviteUrlOf: (...a) => inviteUrlOf(...a), isOwner, loadAccessRequests, loadClosedAccessRequestIds, loadInviteLinks: (...a) => loadInviteLinks(...a), memberUids, newLocalId, openModal, parseDatetimeLocal: (...a) => parseDatetimeLocal(...a), permLabel: (...a) => permLabel(...a), rejectAccessRequest, setInviteLinkExpiry: (...a) => setInviteLinkExpiry(...a), setInviteLinkMaxUses: (...a) => setInviteLinkMaxUses(...a), shortlinkErrorMessage: (...a) => shortlinkErrorMessage(...a), state, toDatetimeLocalValue: (...a) => toDatetimeLocalValue(...a), toast, updateTripMembers, ensureRecentAuth, inviteDefaults,
 });
 
 function clearUnsub(key) { listenerRegistry.clear(key); }
@@ -592,7 +592,7 @@ async function resolveTripShortCode(code) {
   }
   if (data.type === "tripInvite" && !isInviteLinkValid(data)) {
     const status = inviteLinkStatus(data);
-    toast(status === "revoked" ? "這組邀請連結已被統籌人撤銷，請索取新的邀請連結" : "這組邀請連結已過期，請索取新的邀請連結");
+    toast(status === "revoked" ? "這組邀請連結已被統籌人撤銷，請索取新的邀請連結" : status === "exhausted" ? "這組邀請連結已達使用次數上限，請索取新的邀請連結" : "這組邀請連結已過期，請索取新的邀請連結");
     navigate("");
     return;
   }
@@ -716,6 +716,35 @@ async function createTrip(name, members) {
 //  - 伺服器上、base 沒有、本地也沒有的成員＝視窗開著期間被核准加入的人，保留
 //  - UID 合併：本地清單 + 伺服器在 base 之後新增的 UID（本地刻意移除的 UID 不會被補回）
 //  - 權限：本地沒改（與 base 相同）但伺服器改了（例如核准時升為 editor）→ 採伺服器值
+// 高風險操作（移除成員／改權限／核准加入／刪除行程）要求 15 分鐘內重新驗證過 Google 登入。
+// 前端先檢查 auth_time 並引導重新驗證；Firestore Rules 的 recentlyAuthenticated() 是最後防線
+// （成員／權限／deleted 變更時要求 auth_time 在 15 分鐘內）。
+const RECENT_AUTH_WINDOW_MS = 14 * 60 * 1000; // 比 Rules 的 15 分鐘略短，留緩衝
+async function ensureRecentAuth(actionLabel) {
+  const user = auth.currentUser;
+  if (!user) { toast("請先登入"); return false; }
+  try {
+    const token = await user.getIdTokenResult();
+    const authTimeMs = Date.parse(token.authTime || "");
+    if (authTimeMs && Date.now() - authTimeMs < RECENT_AUTH_WINDOW_MS) return true;
+  } catch { /* 讀不到就直接走重新驗證 */ }
+  if (!confirm(`「${actionLabel}」屬於高風險操作，需要重新驗證 Google 登入身份。要現在驗證嗎？`)) return false;
+  try {
+    const r = await reauthenticateGoogle();
+    if (r.redirecting) {
+      toast("已前往 Google 重新驗證；回來後請重新執行一次操作");
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[auth] 重新驗證失敗", err);
+    toast(err?.code === "auth/popup-closed-by-user" || err?.code === "auth/cancelled-popup-request"
+      ? "已取消重新驗證，操作未執行"
+      : "重新驗證失敗，操作未執行，請稍後再試");
+    return false;
+  }
+}
+
 async function updateTripMembers(members, baseMembers = []) {
   if (isOffline()) throw new Error("目前離線，管理成員與權限需要網路連線，請恢復網路後再儲存");
   const tripRef = doc(db, "trips", state.tripId);
@@ -770,6 +799,9 @@ async function createEditAccessRequest(requestedName) {
   if (!uid || !state.tripId || canEditItinerary()) return false;
   if (isOffline()) { toast("目前離線，請恢復網路後再申請"); return false; }
   const name = String(requestedName || "").trim().slice(0, ACCESS_REQUEST_NAME_MAX);
+  // 申請者 email：取自 Google 登入帳號，讓統籌人審核時能核對身份（不只看自填名字）。
+  // Rules 會驗證 requestedEmail 必須等於登入 token 的 email，無法冒填別人的。
+  const requestedEmail = String(auth.currentUser?.email || "").trim().slice(0, 254);
 
   // 使用申請者 UID 作為文件 ID，避免訪客送出申請前必須查詢整個申請集合。
   // 同一個 UID 在同一個行程中只會有一筆申請資料。
@@ -794,6 +826,7 @@ async function createEditAccessRequest(requestedName) {
       createdAt: serverTimestamp(),
       inviteCode: state.inviteCode,
       ...(name ? { requestedName: name } : {}),
+      ...(requestedEmail ? { requestedEmail } : {}),
     });
   } else {
     await setDoc(requestRef, {
@@ -802,6 +835,7 @@ async function createEditAccessRequest(requestedName) {
       createdAt: serverTimestamp(),
       inviteCode: state.openedViaInvite ? (state.inviteCode || null) : null,
       ...(name ? { requestedName: name } : {}),
+      ...(requestedEmail ? { requestedEmail } : {}),
     });
   }
   toast("已送出申請，請通知統籌人審核");
@@ -855,6 +889,13 @@ async function approveAccessRequest(requestId, requestedUid, memberId, { overrid
     throw new Error("缺少核准申請所需資料");
   }
   if (isOffline()) throw new Error("目前離線，核准申請需要網路連線");
+  // 核准 = 授予成員身份／權限，屬於高風險操作，先重新驗證（15 分鐘內驗證過則直接通過，
+  // 連續核准多筆不會重複跳驗證）。取消驗證時丟出帶 cancelled 標記的錯誤，UI 不當成失敗。
+  if (!(await ensureRecentAuth("核准加入申請"))) {
+    const cancelled = new Error("已取消重新驗證，未核准申請");
+    cancelled.cancelled = true;
+    throw cancelled;
+  }
   const tripRef = doc(db, "trips", state.tripId);
   const requestRef = doc(db, "trips", state.tripId, "accessRequests", requestId);
   await runTransaction(db, async (tx) => {
@@ -905,7 +946,15 @@ async function approveAccessRequest(requestId, requestedUid, memberId, { overrid
       const uids = memberUids(latestTarget);
       latestTarget.uids = [...new Set([...uids, requestedUid])];
       latestTarget.uid = latestTarget.uids[0] || requestedUid;
-      latestTarget.permission = "editor";
+      // 新成員預設唯讀：綁定到既有成員欄位時保留該欄位原本的權限（預設 viewer，
+      // 統籌人若事先把欄位設成 editor 才會是 editor），不再自動升級。
+      // 唯一例外：申請者本來就是唯讀成員、這次是「申請編輯權限」，核准即升級 editor。
+      const alreadyMember = !!(trip.access && requestedUid in trip.access);
+      if (alreadyMember && latestTarget.permission === "viewer") {
+        latestTarget.permission = "editor";
+      } else if (!["editor", "viewer"].includes(latestTarget.permission)) {
+        latestTarget.permission = "viewer";
+      }
     }
     const access = {};
     latestMembers.forEach((m) => memberUids(m).forEach((u) => { if (u) access[u] = m.permission; }));

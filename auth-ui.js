@@ -347,7 +347,7 @@ function renderLoading() {
 function renderNewTripModal() {
   let members = [
     { localId: "m1", name: "", permission: "owner" },
-    { localId: "m2", name: "", permission: "editor" },
+    { localId: "m2", name: "", permission: "viewer" } // 新成員預設唯讀,
   ];
 
   function rowHtml(m, idx) {
@@ -403,7 +403,7 @@ function renderNewTripModal() {
   `);
   renderRows();
   document.getElementById("add-member-row-btn").addEventListener("click", () => {
-    members.push({ localId: "m" + (members.length + 1) + "_" + Date.now(), name: "", permission: "editor" });
+    members.push({ localId: "m" + (members.length + 1) + "_" + Date.now(), name: "", permission: "viewer" });
     renderRows();
   });
   document.getElementById("new-trip-cancel").onclick = closeModal;

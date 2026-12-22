@@ -5,8 +5,8 @@
 // 例如 escapeHtml／renderBlockView，避免兩邊互相依賴）。
 // ============================================================
 
-import { db, auth, adminSignIn, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p45";
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p45";
+import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p46";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p46";
 import {
   collection, doc, getDoc, getDocs, updateDoc, query, orderBy, serverTimestamp, writeBatch, runTransaction, limit, Timestamp,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -286,8 +286,8 @@ async function ensureRecentLogin(actionLabel) {
   if (Date.now() - lastSignInAt < 14 * 60 * 1000) return true;
   if (!window.confirm(`「${actionLabel}」屬於高風險操作，需要重新驗證身份。要現在用 Google 帳號重新登入一次嗎？`)) return false;
   try {
-    const user = await adminSignIn();
-    lastSignInAt = Date.parse(user.metadata?.lastSignInTime || "") || Date.now();
+    const user = await adminReauthenticate();
+    lastSignInAt = Date.now();
     return true;
   } catch (err) {
     console.error(err);
@@ -356,10 +356,11 @@ function inviteStatus(link) {
     const ms = typeof link.expiresAt.toMillis === "function" ? link.expiresAt.toMillis() : new Date(link.expiresAt).getTime();
     if (ms <= Date.now()) return "expired";
   }
+  if (link.maxUses != null && (link.usedCount || 0) >= link.maxUses) return "exhausted";
   return "active";
 }
 function inviteStatusLabel(status) {
-  return status === "revoked" ? "已撤銷" : status === "expired" ? "已過期" : "使用中";
+  return status === "revoked" ? "已撤銷" : status === "expired" ? "已過期" : status === "exhausted" ? "已用完" : "使用中";
 }
 function inviteCodeIsLegacy(code) { return String(code || "").length === 6; }
 function adminInviteUrl(code) { return `${window.location.origin}${window.location.pathname.replace(/admin\.html$/i, "index.html")}?openExternalBrowser=1#/s/${code}`; }
@@ -443,7 +444,19 @@ async function deleteKnownShortlink(code) {
   await batch.commit();
 }
 
+// 安全預設與主程式一致：7 天到期、最多核准 5 次；明確傳 null 才表示永久／無限次。
+const ADMIN_INVITE_DEFAULT_DAYS = 7;
+const ADMIN_INVITE_DEFAULT_MAX_USES = 5;
+function adminInviteDefaults() {
+  return {
+    expiresAt: new Date(Date.now() + ADMIN_INVITE_DEFAULT_DAYS * 24 * 60 * 60 * 1000),
+    maxUses: ADMIN_INVITE_DEFAULT_MAX_USES,
+  };
+}
 async function createAdminInviteLink(tripId, { label, expiresAt, maxUses } = {}) {
+  const defaults = adminInviteDefaults();
+  if (expiresAt === undefined) expiresAt = defaults.expiresAt;
+  if (maxUses === undefined) maxUses = defaults.maxUses;
   if (!adminCanEdit) throw new Error("沒有邀請連結建立權限");
   if (!(await ensureRecentLogin("建立邀請連結"))) throw new Error("CANCELLED");
   const cleanLabel = String(label || "").trim().slice(0, 200);
@@ -475,6 +488,8 @@ function genAdminShortCode(len = 12) {
 }
 
 function renderAdminInviteLinksSection(trip, links, requests) {
+  const defaults = adminInviteDefaults();
+  const defaultExpiryValue = adminDatetimeValue(defaults.expiresAt);
   const counts = {};
   requests.filter(r => r.status === "approved" && r.inviteCode).forEach(r => { counts[r.inviteCode] = (counts[r.inviteCode] || 0) + 1; });
   const pendingN = requests.filter(r => r.status === "pending").length, closedN = requests.length - pendingN;
@@ -487,8 +502,8 @@ function renderAdminInviteLinksSection(trip, links, requests) {
     ${purgeHtml}
     ${adminCanEdit ? `<div class="u-margin-8px-0-12px admin-row-actions">
       <input id="admin-new-invite-label" aria-label="邀請連結用途（選填）" placeholder="連結用途（選填）" class="u-flex-1 u-min-width-150px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px u-font-inherit">
-      <input id="admin-new-invite-expiry" type="datetime-local" aria-label="邀請連結到期時間" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
-      <input id="admin-new-invite-maxuses" type="number" aria-label="邀請連結使用次數上限" min="1" max="10000" placeholder="次數上限（留空=無限）" class="u-width-170px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px">
+      <input id="admin-new-invite-expiry" type="datetime-local" value="${defaultExpiryValue}" aria-label="邀請連結到期時間（預設 7 天後，清空=永久）" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
+      <input id="admin-new-invite-maxuses" type="number" value="${defaults.maxUses}" aria-label="邀請連結使用次數上限（預設 5 次，清空=無限）" min="1" max="10000" placeholder="次數上限（預設 5）" class="u-width-170px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px">
       <button class="admin-primary-btn" data-act="invite-create">＋ 建立邀請連結</button>
     </div>` : ""}
     <p class="admin-muted">目前沒有邀請連結。</p>`;
@@ -497,8 +512,8 @@ function renderAdminInviteLinksSection(trip, links, requests) {
     ${purgeHtml}
     ${adminCanEdit ? `<div class="u-margin-8px-0-12px admin-row-actions">
       <input id="admin-new-invite-label" aria-label="邀請連結用途（選填）" placeholder="連結用途（選填）" class="u-flex-1 u-min-width-150px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px u-font-inherit">
-      <input id="admin-new-invite-expiry" type="datetime-local" aria-label="邀請連結到期時間" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
-      <input id="admin-new-invite-maxuses" type="number" aria-label="邀請連結使用次數上限" min="1" max="10000" placeholder="次數上限（留空=無限）" class="u-width-170px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px">
+      <input id="admin-new-invite-expiry" type="datetime-local" value="${defaultExpiryValue}" aria-label="邀請連結到期時間（預設 7 天後，清空=永久）" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
+      <input id="admin-new-invite-maxuses" type="number" value="${defaults.maxUses}" aria-label="邀請連結使用次數上限（預設 5 次，清空=無限）" min="1" max="10000" placeholder="次數上限（預設 5）" class="u-width-170px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px">
       <button class="admin-primary-btn" data-act="invite-create">＋ 建立邀請連結</button>
     </div>` : ""}
     <div class="admin-table-scroll"><table class="admin-table">
