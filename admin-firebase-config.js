@@ -27,8 +27,8 @@ import {
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p47"; // 設定值集中在 firebase-options.js
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p48"; // 設定值集中在 firebase-options.js
 
 // 用不同的 app 名稱（"admin"）初始化，避免萬一同一個瀏覽器分頁裡
 // 同時載入到一般頁面邏輯時互相干擾（正常情況下 admin.html 與
@@ -37,7 +37,7 @@ const adminApp = initializeApp(firebaseConfig, "admin");
 // v21p5：App Check（金鑰留空則略過），必須在 getFirestore／getAuth 之前初始化。
 if (appCheckSiteKey) {
   if (["localhost", "127.0.0.1"].includes(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-  initializeAppCheck(adminApp, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+  initializeAppCheck(adminApp, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
 }
 const db = getFirestore(adminApp);
 const auth = getAuth(adminApp);
