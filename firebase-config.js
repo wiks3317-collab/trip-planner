@@ -26,8 +26,8 @@ import {
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p49"; // 設定值集中在 firebase-options.js
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p50"; // 設定值集中在 firebase-options.js
 
 const app = initializeApp(firebaseConfig);
 
@@ -35,7 +35,7 @@ const app = initializeApp(firebaseConfig);
 // 金鑰留空時完全略過，不影響現有功能；本機開發（localhost）自動使用 debug token。
 if (appCheckSiteKey) {
   if (["localhost", "127.0.0.1"].includes(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-  initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+  initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
 }
 // v21p6：離線支援。啟用 Firestore 本機持久快取（IndexedDB）：
 //  - 看過的行程斷網也能開；離線時的新增／修改會先存在這台裝置，恢復網路後自動上傳並讓其他人看到。
