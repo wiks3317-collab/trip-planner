@@ -1,19 +1,19 @@
 // 外觀設定：主題預設、自訂色票、字體大小、行程背景圖。
 // 自 app.js 拆出（原 510–625 行），行為不變。
-import { cssImageUrl } from "./html-utils.js?v=21p46";
+import { cssImageUrl } from "./html-utils.js?v=21p47";
 
 export const LS_APPEARANCE = "tp_appearance";
 export const LS_CUSTOM_PALETTE = "tp_custom_palette";
 
-// v21p12：色彩主題改用 index_v5 的 7 組配色（實際色票寫在 style.css，這裡只放 id、名稱與預覽圓點用的兩個色）
+// 色彩主題：預設淺／深色為 Notion 風格（實際色票寫在 style.css，這裡只放 id、名稱與預覽圓點用的兩個色）
 export const THEME_PRESETS = [
-  { id: "auto", name: "跟隨系統", c1: "#ffffff", c2: "#171a21" },
-  { id: "light", name: "淺色", c1: "#f6f7f9", c2: "#2563eb" },
-  { id: "dark", name: "深色", c1: "#0f1115", c2: "#4c8dff" },
+  { id: "auto", name: "跟隨系統", c1: "#ffffff", c2: "#191919" },
+  { id: "light", name: "淺色", c1: "#ffffff", c2: "#5645d4" },
+  { id: "dark", name: "深色", c1: "#191919", c2: "#5645d4" },
   { id: "sepia", name: "護眼米黃", c1: "#f1e8d4", c2: "#a8652a" },
   { id: "forest", name: "森林綠", c1: "#eaf2ec", c2: "#2f855a" },
-  { id: "ocean", name: "深海藍", c1: "#0b1e2d", c2: "#2bb3d9" },
-  { id: "dracula", name: "紫夜", c1: "#282a36", c2: "#bd93f9" },
+  { id: "ocean", name: "深海藍", c1: "#16222b", c2: "#2bb3d9" },
+  { id: "dracula", name: "紫夜", c1: "#23232e", c2: "#8e6fd8" },
   { id: "custom", name: "自訂", c1: "", c2: "" },
 ];
 
@@ -30,8 +30,8 @@ export const PALETTE_FIELDS = [
   { key: "accent", cssVar: "--accent", label: "強調色" },
 ];
 export const DEFAULT_CUSTOM_PALETTE = {
-  bg: "#f6f7f9", card: "#ffffff", surface: "#eef0f3", text: "#1f2328", muted: "#6b7280",
-  border: "#d0d7de", primary: "#2563eb", onPrimary: "#ffffff", accent: "#D98E2B",
+  bg: "#f6f5f4", card: "#ffffff", surface: "#fafaf9", text: "#37352f", muted: "#5d5b54",
+  border: "#e5e3df", primary: "#5645d4", onPrimary: "#ffffff", accent: "#0075de",
 };
 
 export const SIZE_PRESETS = [

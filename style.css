@@ -2,72 +2,134 @@
    --border / --surface-muted / --primary / --on-primary / --accent / --danger /
    --font-body / --font-heading / --radius-sm|md|lg。
    本站為規範來源；stock / Tools 以 var() 別名映射、game 以節日主題層映射。 */
+/* Notion 風格（awesome-design-md design-md/notion/DESIGN.md，MIT）：
+   primary #5645d4、pressed #4534b3、link #0075de、canvas #ffffff、
+   surface #f6f5f4、surface-soft #fafaf9、hairline #e5e3df、
+   ink #1a1a1a、charcoal #37352f、slate #5d5b54；粉彩卡片色適量點綴。
+   圓角階梯 4/6/8/12/16。深色為 Notion 深灰（非純黑）。 */
 :root {
-  /* ---- v21p12：色彩主題（參照 index_v5 的 7 組配色）----
-     預設＝淺色。「跟隨系統」在系統為深色時自動套用深色；其餘主題由 <html data-theme="..."> 決定；
-     「自訂」由 JS 直接在 <html style> 寫入下列變數。 */
+  /* 預設＝Notion 淺色。「跟隨系統」在系統為深色時自動套用 Notion 深色；
+     其餘主題由 <html data-theme="..."> 決定；「自訂」由 JS 在 <html style> 寫入核心變數。 */
   color-scheme: light;
-  --bg: #f4f5f6;
+  --bg: #f6f5f4;
   --card-bg: #ffffff;
-  --text: #20262b;
-  --text-muted: #75808a;
-  --border: #e4e7ea;
-  --surface-muted: #eceff1;
-  --primary: #3d6079;
+  --sidebar: #f6f5f4;
+  --text: #37352f;
+  --ink: #1a1a1a;
+  --text-muted: #5d5b54;
+  --border: #e5e3df;
+  --surface-muted: #f6f5f4;
+  --surface-soft: #fafaf9;
+  --primary: #5645d4;
+  --primary-pressed: #4534b3;
+  --primary-dark: #4534b3;
+  --primary-text: #4534b3;
   --on-primary: #ffffff;
-  --accent: #c8963e;
-  --danger: #b94a3f;
-  /* 以下由上面的色彩自動推導，主題與自訂色盤都不用另外設定 */
-  --primary-dark: color-mix(in srgb, var(--primary) 78%, var(--text));
-  --danger-bg: color-mix(in srgb, var(--danger) 12%, var(--card-bg));
+  --accent: #0075de;
+  --link: #0075de;
+  --danger: #c93a36;
+  --pastel-peach: #fadec9;
+  --pastel-rose: #f5e0e9;
+  --pastel-mint: #dbeddb;
+  --pastel-sky: #d3e5ef;
+  --pastel-lavender: #e8deee;
+  --pastel-yellow: #fdecc8;
+  --pastel-ink: #37352f;
+  --toast-bg: #1a1a1a;
+  --toast-text: #ffffff;
+  --danger-bg: color-mix(in srgb, var(--danger) 10%, var(--card-bg));
+  --shadow-sm: 0 1px 2px rgba(15, 15, 15, 0.05), 0 1px 3px rgba(15, 15, 15, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 15, 15, 0.08), 0 2px 4px rgba(15, 15, 15, 0.05);
+  --shadow-lg: 0 12px 32px rgba(15, 15, 15, 0.14), 0 4px 12px rgba(15, 15, 15, 0.08);
 
-  /* ---- 字體：全站統一 Noto Sans TC ---- */
-  --font-heading: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-  --font-body: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  /* 字體：中英數字一律 Noto Sans TC（不用 serif／Inter） */
+  --font-heading: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --base-font-size: 16px;
 
+  --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) {
     color-scheme: dark;
-    --bg: #13171a; --card-bg: #1a1f23; --text: #e5e9ec; --text-muted: #8a949c;
-    --border: #2a3136; --surface-muted: #232a2f; --primary: #8db4cf; --on-primary: #10171c;
-    --accent: #d9a441; --danger: #ec6a64;
+    --bg: #191919; --card-bg: #202020; --sidebar: #202020;
+    --text: #e6e6e3; --ink: #f1f1ef; --text-muted: #9b9b9b;
+    --border: #373737; --surface-muted: #2a2a2a; --surface-soft: #252525;
+    --primary: #5645d4; --primary-pressed: #4534b3; --primary-dark: #b3a8ff;
+    --primary-text: #b3a8ff; --on-primary: #ffffff;
+    --accent: #6cb2e4; --link: #6cb2e4; --danger: #f08a84;
+    --pastel-peach: #4a3421; --pastel-rose: #4a2a33; --pastel-mint: #274435;
+    --pastel-sky: #24404f; --pastel-lavender: #372e52; --pastel-yellow: #4a3f1e;
+    --pastel-ink: #ece9e2; --toast-bg: #f1f1ef; --toast-text: #1a1a1a;
   }
 }
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #13171a; --card-bg: #1a1f23; --text: #e5e9ec; --text-muted: #8a949c;
-  --border: #2a3136; --surface-muted: #232a2f; --primary: #8db4cf; --on-primary: #10171c;
-  --accent: #d9a441; --danger: #ec6a64;
+    --bg: #191919; --card-bg: #202020; --sidebar: #202020;
+    --text: #e6e6e3; --ink: #f1f1ef; --text-muted: #9b9b9b;
+    --border: #373737; --surface-muted: #2a2a2a; --surface-soft: #252525;
+    --primary: #5645d4; --primary-pressed: #4534b3; --primary-dark: #b3a8ff;
+    --primary-text: #b3a8ff; --on-primary: #ffffff;
+    --accent: #6cb2e4; --link: #6cb2e4; --danger: #f08a84;
+    --pastel-peach: #4a3421; --pastel-rose: #4a2a33; --pastel-mint: #274435;
+    --pastel-sky: #24404f; --pastel-lavender: #372e52; --pastel-yellow: #4a3f1e;
+    --pastel-ink: #ece9e2; --toast-bg: #f1f1ef; --toast-text: #1a1a1a;
 }
 html[data-theme="sepia"] {
   color-scheme: light;
-  --bg: #f1e8d4; --card-bg: #fbf5e6; --text: #3b3226; --text-muted: #7d705c;
-  --border: #d9cbaa; --surface-muted: #efe4c9; --primary: #a8652a; --on-primary: #ffffff;
-  --accent: #4f7a4b;
+  --bg: #f6f1e7; --card-bg: #fdfaf3; --sidebar: #f6f1e7;
+  --text: #37352f; --ink: #2b2118; --text-muted: #78705f;
+  --border: #e7ddcb; --surface-muted: #f3ecdc; --surface-soft: #faf6ec;
+  --primary: #a8652a; --primary-pressed: #8a5322; --primary-dark: #8a5322;
+  --primary-text: #8a5322; --on-primary: #ffffff;
+  --accent: #4f7a4b; --link: #0075de;
 }
 html[data-theme="forest"] {
   color-scheme: light;
-  --bg: #eaf2ec; --card-bg: #f8fcf9; --text: #1d2b22; --text-muted: #5f7566;
-  --border: #c3d6c8; --surface-muted: #dfeae2; --primary: #2f855a; --on-primary: #ffffff;
-  --accent: #C97B2E;
+  --bg: #f2f6f2; --card-bg: #ffffff; --sidebar: #f2f6f2;
+  --text: #2f3a32; --ink: #1a1a1a; --text-muted: #5d6b5f;
+  --border: #dde5dd; --surface-muted: #eef3ee; --surface-soft: #f7faf7;
+  --primary: #2f855a; --primary-pressed: #256b48; --primary-dark: #256b48;
+  --primary-text: #256b48; --on-primary: #ffffff;
+  --accent: #c97b2e; --link: #0075de;
 }
 html[data-theme="ocean"] {
   color-scheme: dark;
-  --bg: #0b1e2d; --card-bg: #10293c; --text: #dbe9f4; --text-muted: #8fa9bd;
-  --border: #1f4059; --surface-muted: #0d2335; --primary: #2bb3d9; --on-primary: #04202c;
-  --accent: #E8A33D; --danger: #f2837a;
+  --bg: #16222b; --card-bg: #1d2d38; --sidebar: #1d2d38;
+  --text: #dbe9f4; --ink: #f1f6fa; --text-muted: #93a9ba;
+  --border: #2e4555; --surface-muted: #243845; --surface-soft: #20323e;
+  --primary: #2bb3d9; --primary-pressed: #1f94b5; --primary-dark: #7fd4ec;
+  --primary-text: #7fd4ec; --on-primary: #04202c;
+  --accent: #e8a33d; --link: #6cb2e4; --danger: #f2837a;
+  --pastel-peach: #4a3421; --pastel-rose: #4a2a33; --pastel-mint: #274435;
+  --pastel-sky: #24404f; --pastel-lavender: #372e52; --pastel-yellow: #4a3f1e;
+  --pastel-ink: #ece9e2; --toast-bg: #f1f1ef; --toast-text: #1a1a1a;
 }
 html[data-theme="dracula"] {
   color-scheme: dark;
-  --bg: #1e1f29; --card-bg: #282a36; --text: #f8f8f2; --text-muted: #a0a4c0;
-  --border: #44475a; --surface-muted: #2f3140; --primary: #bd93f9; --on-primary: #1e1f29;
-  --accent: #ffb86c; --danger: #ff7a85;
+  --bg: #23232e; --card-bg: #2b2b38; --sidebar: #2b2b38;
+  --text: #eceaf4; --ink: #f8f8f2; --text-muted: #a8a4c0;
+  --border: #44475a; --surface-muted: #343442; --surface-soft: #2f2f3d;
+  --primary: #8e6fd8; --primary-pressed: #7758c4; --primary-dark: #c9aef5;
+  --primary-text: #c9aef5; --on-primary: #ffffff;
+  --accent: #ffb86c; --link: #8ec9ee; --danger: #ff8a94;
+  --pastel-peach: #4a3421; --pastel-rose: #4a2a33; --pastel-mint: #274435;
+  --pastel-sky: #24404f; --pastel-lavender: #3d3358; --pastel-yellow: #4a3f1e;
+  --pastel-ink: #ece9e2; --toast-bg: #f1f1ef; --toast-text: #1a1a1a;
+}
+/* 自訂色盤只覆寫核心 9 色；衍生色跟著自訂主色走，避免按壓／文字色還停在紫色 */
+html[data-theme="custom"] {
+  --ink: var(--text);
+  --sidebar: var(--bg);
+  --surface-soft: var(--surface-muted);
+  --primary-pressed: color-mix(in srgb, var(--primary) 82%, #000000);
+  --primary-dark: var(--primary);
+  --primary-text: var(--primary);
+  --link: var(--accent);
 }
 
 * { box-sizing: border-box; }
@@ -977,6 +1039,164 @@ body.logged-out #header-actions { display: none; }
  * 本版不合併既有重複選擇器：檔案尾端含主題、桌機/手機與觸控裝置覆寫，
  * 直接搬動或合併會改變 CSS cascade。後續應以元件為單位逐段遷移並回歸測試。
  */
+
+
+/* ================= Notion 風格全面套用 =================
+   覆寫上方歷代樣式層：白 canvas＋暖灰 surface、hairline 細邊、粉彩卡片、
+   紫色 primary／藍色 link、扁平陰影、圓角 4/6/8/12/16。功能與版面尺寸不變。 */
+body { line-height: 1.6; }
+h1, h2, h3, #header-trip-name, .modal-title, #spot-panel-header-title { color: var(--ink); letter-spacing: -0.01em; }
+a { color: var(--link); }
+::selection { background: var(--pastel-lavender); color: var(--pastel-ink); }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* 頂部列：canvas 白底＋hairline，不用毛玻璃 */
+#app-header {
+  background: var(--card-bg);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-bottom: 1px solid var(--border);
+}
+.icon-btn { border-radius: var(--radius-sm); color: var(--text-muted); }
+.icon-btn:hover { background: var(--surface-muted); color: var(--ink); }
+#current-member-badge { background: var(--pastel-lavender); color: var(--primary-text); border-radius: var(--radius-xs); }
+
+/* 側邊選單：Notion sidebar 暖灰底 */
+#trip-menu { background: var(--sidebar); box-shadow: var(--shadow-lg); }
+#trip-list li { border-radius: var(--radius-sm); color: var(--text); }
+#trip-list li:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+#trip-list li.active { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--ink); box-shadow: inset 2px 0 0 var(--primary); }
+.menu-home-btn { border-radius: 8px; background: var(--card-bg); border-color: var(--border); }
+.menu-home-btn:hover { background: var(--surface-soft); border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+#menu-overlay, #modal-overlay, #spot-panel-overlay {
+  background: rgba(15, 15, 15, 0.5);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+/* 按鈕：primary 紫、按壓轉 pressed；次要鈕白底 hairline */
+.primary-btn { border-radius: var(--radius-sm); box-shadow: none; }
+.primary-btn:hover, .primary-btn:active { background: var(--primary-pressed); }
+.secondary-btn { border-radius: var(--radius-sm); background: var(--card-bg); }
+.secondary-btn:hover { background: var(--surface-soft); border-color: color-mix(in srgb, var(--text) 28%, var(--border)); color: var(--ink); }
+.danger-btn { border-radius: var(--radius-sm); }
+.small-btn { border-radius: var(--radius-sm); }
+.settings-item { border-radius: 8px; box-shadow: var(--shadow-sm); }
+.settings-item:hover { background: var(--surface-soft); border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+
+/* 卡片與標題：hairline＋12px 圓角＋極淡陰影；標題回到 Notion 式純文字標題 */
+.card, .fx-status-card, .expense-summary-item { border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.section-title {
+  background: transparent; border: none; padding: 0;
+  font-size: 17px; font-weight: 700; color: var(--ink);
+}
+body.has-bg-image .section-title { background: var(--card-bg); border: 1px solid var(--border); padding: 5px 14px; border-radius: var(--radius-sm); }
+.breadcrumb span { color: var(--link); }
+.empty-hint { background: var(--surface-soft); border: 1px dashed var(--border); border-radius: var(--radius-md); }
+
+/* 頁籤：surface 容器＋primary 選取 */
+.tabs { background: var(--surface-muted); border: 1px solid var(--border); border-radius: 8px; }
+.tab-btn { border-radius: var(--radius-sm); color: var(--text-muted); }
+.tab-btn:hover { color: var(--ink); }
+.tab-btn.active { background: var(--primary); color: var(--on-primary); }
+.tab-btn.active:hover { background: var(--primary-pressed); color: var(--on-primary); }
+
+/* 天數選擇與景點／支出清單 */
+.day-selector-btn { border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.day-selector-btn:hover { background: var(--surface-soft); }
+.day-selector-num { background: var(--pastel-lavender); color: var(--primary-text); padding: 2px 9px; border-radius: var(--radius-xs); }
+.day-select-item { border-radius: 8px; }
+.day-select-item:hover { background: var(--surface-soft); }
+.day-select-item.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--card-bg)); }
+.day-select-num { background: var(--surface-muted); border-radius: var(--radius-xs); }
+.spot-item, .expense-item { border-radius: 8px; box-shadow: var(--shadow-sm); }
+.spot-item:hover, .expense-item:hover { background: var(--surface-soft); border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); }
+.spot-time, .expense-amount { color: var(--primary-text); }
+.reorder-btn { background: var(--surface-soft); border-radius: var(--radius-xs); }
+.reorder-btn:not(:disabled):hover { color: var(--primary-text); border-color: var(--primary); }
+.currency-tag { background: var(--pastel-lavender); color: var(--primary-text); border-radius: var(--radius-xs); }
+#expense-list > div > div:first-child { background: var(--surface-muted); border-radius: 8px; box-shadow: none; }
+.travel-row { background: var(--surface-soft); border-radius: 8px; }
+.travel-chip { background: var(--card-bg); border-radius: var(--radius-sm); }
+.travel-link, .travel-link-btn { background: var(--card-bg); color: var(--link); border-radius: var(--radius-sm); }
+.travel-link:hover, .travel-link-btn:hover { border-color: var(--link); }
+
+/* 內容區塊／許願池：粉彩 callout */
+.block-text { background: var(--surface-soft); border-radius: 8px; }
+.block-table th { background: var(--surface-muted); color: var(--ink); }
+.wish-item { background: var(--pastel-yellow); border: 1px solid color-mix(in srgb, var(--pastel-yellow) 55%, var(--border)); border-radius: 8px; color: var(--pastel-ink); }
+.wish-author { color: color-mix(in srgb, var(--pastel-ink) 72%, transparent); }
+.wish-time { color: color-mix(in srgb, var(--pastel-ink) 58%, transparent); }
+.readonly-banner { background: var(--pastel-yellow); border: 1px solid color-mix(in srgb, var(--pastel-yellow) 55%, var(--border)); color: var(--pastel-ink); border-radius: 8px; }
+
+/* 首頁 hero 與粉彩卡片牆 */
+.welcome-hero {
+  background: linear-gradient(120deg, var(--pastel-lavender), var(--pastel-peach));
+  border: 1px solid color-mix(in srgb, var(--pastel-lavender) 55%, var(--border));
+  border-radius: var(--radius-lg); color: var(--pastel-ink); box-shadow: var(--shadow-sm);
+}
+.welcome-eyebrow { color: var(--primary-text); }
+.welcome-hero h2 { color: var(--pastel-ink); }
+.welcome-hero p { color: color-mix(in srgb, var(--pastel-ink) 78%, transparent); }
+.trip-dashboard-card { border-radius: var(--radius-md); color: var(--pastel-ink); box-shadow: var(--shadow-sm); }
+.trip-dashboard-card:nth-child(6n+1) { background: var(--pastel-lavender); }
+.trip-dashboard-card:nth-child(6n+2) { background: var(--pastel-sky); }
+.trip-dashboard-card:nth-child(6n+3) { background: var(--pastel-mint); }
+.trip-dashboard-card:nth-child(6n+4) { background: var(--pastel-peach); }
+.trip-dashboard-card:nth-child(6n+5) { background: var(--pastel-rose); }
+.trip-dashboard-card:nth-child(6n+6) { background: var(--pastel-yellow); }
+.trip-dashboard-card:hover { border-color: color-mix(in srgb, var(--primary) 50%, var(--border)); box-shadow: var(--shadow-md); }
+.trip-card-index { color: color-mix(in srgb, var(--pastel-ink) 62%, transparent); }
+.trip-card-open { color: var(--primary-text); }
+.expense-summary-item { color: var(--pastel-ink); }
+.expense-summary-item:nth-child(4n+1) { background: var(--pastel-sky); }
+.expense-summary-item:nth-child(4n+2) { background: var(--pastel-mint); }
+.expense-summary-item:nth-child(4n+3) { background: var(--pastel-peach); }
+.expense-summary-item:nth-child(4n+4) { background: var(--pastel-lavender); }
+.expense-summary-item span { color: color-mix(in srgb, var(--pastel-ink) 68%, transparent); }
+
+/* 表單：白底 hairline、6px 圓角、focus 紫色光圈 */
+.form-row label { color: var(--text-muted); font-weight: 500; }
+.form-row input[type=text], .form-row input[type=number], .form-row input[type=date],
+.form-row input[type=time], .form-row input[type=datetime-local],
+.form-row select, .form-row textarea { border-radius: var(--radius-sm); background: var(--card-bg); }
+.form-row input::placeholder, .form-row textarea::placeholder { color: color-mix(in srgb, var(--text-muted) 75%, transparent); }
+.form-row input:focus, .form-row select:focus, .form-row textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+}
+.checkbox-chip { border-radius: var(--radius-sm); background: var(--card-bg); }
+.checkbox-chip:hover { background: var(--surface-soft); }
+.checkbox-chip.checked { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.place-chip { background: var(--surface-soft); border-radius: 8px; }
+.place-suggest-list { border-radius: 8px; box-shadow: var(--shadow-md); }
+.place-suggest-item:hover { background: var(--surface-muted); }
+.place-chip-text em { color: var(--primary-text); }
+
+/* Modal／景點面板／Toast */
+#modal-box { border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-lg); }
+@media (min-width: 640px) { #modal-box { border-radius: var(--radius-lg); } }
+#spot-panel-box { border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-lg); }
+@media (min-width: 640px) { #spot-panel-box { border-radius: var(--radius-lg); } }
+.toast { background: var(--toast-bg); color: var(--toast-text); border-radius: 8px; box-shadow: var(--shadow-md); }
+
+/* 成員／狀態標籤 */
+.member-pick-btn { border-radius: 8px; }
+.member-pick-btn:hover { background: var(--surface-soft); }
+.member-pick-btn.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--card-bg)); }
+.member-pick-btn .perm-tag, .status-tag { background: var(--surface-muted); border-radius: var(--radius-xs); }
+.status-tag.status-active { background: var(--pastel-mint); color: var(--pastel-ink); }
+.status-tag.status-expired, .status-tag.status-revoked { background: var(--pastel-rose); color: var(--danger); }
+.member-uid-panel, .invite-link-card { background: var(--surface-soft); border-radius: 8px; }
+.invite-link-card { background: var(--card-bg); }
+
+/* 外觀設定／離線／拖曳 */
+.theme-swatch { background: var(--surface-muted); border-radius: 8px; }
+.theme-swatch.active { border-color: var(--primary); }
+.size-option-btn { border-radius: var(--radius-sm); }
+.size-option-btn.active { border-color: var(--primary); color: var(--primary-text); background: var(--pastel-lavender); }
+.palette-editor { background: var(--surface-soft); border-radius: var(--radius-md); }
+.palette-item input[type="color"], .palette-editor select { border-radius: var(--radius-sm); }
+.offline-status { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px; }
+.day-select-item.drag-over, .spot-item.drag-over { outline-color: var(--primary); }
 
 /* inline style 收斂：原 style="..." 宣告改為 utility 類別（u-*），一宣告一類別，置於檔尾維持接近 inline 的覆寫順序 */
 .u-align-items-center { align-items:center; }

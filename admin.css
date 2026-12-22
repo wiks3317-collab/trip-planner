@@ -5,8 +5,8 @@
   #admin-root { max-width: 900px; margin: 0 auto; }
   .admin-card {
     background: var(--card-bg, #fff);
-    border: 1px solid var(--border, #DCE3DC);
-    border-radius: var(--radius-md, 10px);
+    border: 1px solid var(--border, #e5e3df);
+    border-radius: var(--radius-md, 12px);
     padding: 24px 28px;
     max-width: 100%;
     overflow-x: hidden; /* 卡片本身絕不橫向溢出，內部個別表格自己捲動 */
@@ -17,17 +17,17 @@
   .admin-table-scroll .admin-table { margin-top: 0; }
   .admin-card code { word-break: break-all; }
   .admin-card h1 { margin: 0 0 8px; font-size: 20px; }
-  .admin-muted { color: var(--text-muted, #5C6A61); font-size: 14px; line-height: 1.6; }
+  .admin-muted { color: var(--text-muted, #5d5b54); font-size: 14px; line-height: 1.6; }
   .admin-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
   .admin-primary-btn, .admin-secondary-btn {
     font: inherit; cursor: pointer; border-radius: var(--radius-sm, 6px); padding: 10px 16px; font-weight: 600;
   }
-  .admin-primary-btn { background: var(--primary, #0E6B64); color: var(--on-primary, #fff); border: none; margin-top: 12px; }
-  .admin-primary-btn:hover { background: var(--primary-dark, #0A5450); }
-  .admin-secondary-btn { background: var(--card-bg, #fff); color: var(--text, #1C2420); border: 1px solid var(--border, #DCE3DC); }
-  .admin-secondary-btn:hover { border-color: var(--primary, #0E6B64); }
+  .admin-primary-btn { background: var(--primary, #5645d4); color: var(--on-primary, #fff); border: none; margin-top: 12px; }
+  .admin-primary-btn:hover { background: var(--primary-dark, #4534b3); }
+  .admin-secondary-btn { background: var(--card-bg, #fff); color: var(--text, #37352f); border: 1px solid var(--border, #e5e3df); }
+  .admin-secondary-btn:hover { border-color: var(--primary, #5645d4); }
   .admin-uid-box {
-    font-family: monospace; background: var(--bg, #EEF3F0); border: 1px solid var(--border, #DCE3DC);
+    font-family: inherit; background: var(--bg, #fafaf9); border: 1px solid var(--border, #e5e3df);
     border-radius: 8px; padding: 10px 12px; margin: 8px 0 16px; word-break: break-all; font-size: 13px;
   }
   /* 表格清單的版面邏輯：
@@ -36,7 +36,7 @@
      - 手機（窄螢幕）：改成「一列一張卡片」的直式排列（每個欄位變成一行 標籤：內容），
        這樣完全不需要左右滑動就能看到所有欄位，比橫向捲動更容易閱讀。 */
   .admin-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
-  .admin-table th, .admin-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border, #E4E7EA); white-space: nowrap; }
+  .admin-table th, .admin-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border, #e5e3df); white-space: nowrap; }
   .admin-table td:first-child, .admin-table th:first-child { white-space: normal; }
 
   @media (max-width: 680px) {
@@ -48,26 +48,26 @@
     }
     .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; }
     .admin-table tr {
-      border: 1px solid var(--border, #DCE3DC); border-radius: 10px;
+      border: 1px solid var(--border, #e5e3df); border-radius: 10px;
       padding: 4px 12px; margin-bottom: 10px;
     }
     .admin-table td {
-      border: none; border-bottom: 1px solid var(--border, #E4E7EA);
+      border: none; border-bottom: 1px solid var(--border, #e5e3df);
       padding: 8px 0; white-space: normal; text-align: right;
       display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
     }
     .admin-table td:last-child { border-bottom: none; }
     .admin-table td::before {
-      content: attr(data-label); font-weight: 600; color: var(--text-muted, #5C6A61);
+      content: attr(data-label); font-weight: 600; color: var(--text-muted, #5d5b54);
       text-align: left; flex-shrink: 0;
     }
     .admin-table td:empty { display: none; }
     .admin-table td.admin-row-actions { justify-content: flex-end; }
     .admin-table td.admin-row-actions::before { content: none; }
   }
-  .admin-link { color: var(--primary-dark, #0A5450); font-weight: 600; text-decoration: none; }
+  .admin-link { color: var(--primary-dark, #4534b3); font-weight: 600; text-decoration: none; }
   .admin-link:hover { text-decoration: underline; }
-  code { font-family: monospace; }
+  code { font-family: inherit; }
   .hidden { display: none !important; }
 
   /* v21p30：主題——表單欄位跟著主題變色；右下角 🎨 外觀按鈕與面板 */
@@ -89,27 +89,27 @@
   .admin-row-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .admin-link-btn {
     font: inherit; cursor: pointer; background: none; border: none; padding: 0;
-    color: var(--primary-dark, #0A5450); font-weight: 600; text-decoration: underline;
+    color: var(--primary-dark, #4534b3); font-weight: 600; text-decoration: underline;
   }
-  .admin-link-btn.admin-danger { color: var(--danger, #B3402A); }
+  .admin-link-btn.admin-danger { color: var(--danger, #c93a36); }
   .admin-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
-  .admin-badge-active { background: color-mix(in srgb, var(--primary, #0E6B64) 15%, var(--card-bg, #fff)); color: var(--primary-dark, #0A5450); }
-  .admin-badge-disabled { background: var(--danger-bg, #F6E3DE); color: var(--danger, #B3402A); }
+  .admin-badge-active { background: color-mix(in srgb, var(--primary, #5645d4) 15%, var(--card-bg, #fff)); color: var(--primary-dark, #4534b3); }
+  .admin-badge-disabled { background: var(--danger-bg, #f5e0e9); color: var(--danger, #c93a36); }
 
   /* 行程內容唯讀檢視 */
   .admin-section-title { margin: 24px 0 8px; font-size: 17px; }
-  .admin-day-block { border: 1px solid var(--border, #DCE3DC); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .admin-day-block { border: 1px solid var(--border, #e5e3df); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
   .admin-day-block h3 { margin: 0 0 6px; font-size: 15px; }
-  .admin-spot-block { margin: 10px 0 0 12px; padding: 8px 0 8px 12px; border-left: 2px solid var(--border, #DCE3DC); }
+  .admin-spot-block { margin: 10px 0 0 12px; padding: 8px 0 8px 12px; border-left: 2px solid var(--border, #e5e3df); }
   .admin-spot-block h4 { margin: 0 0 4px; font-size: 14px; }
-  .admin-blocks { font-size: 13px; color: var(--text, #1C2420); margin: 4px 0; }
+  .admin-blocks { font-size: 13px; color: var(--text, #37352f); margin: 4px 0; }
   .admin-block-text { white-space: pre-wrap; margin: 4px 0; }
   .admin-block-image img { max-width: 220px; border-radius: 6px; display: block; margin: 4px 0; }
   .admin-block-table table { border-collapse: collapse; font-size: 12px; }
-  .admin-block-table th, .admin-block-table td { border: 1px solid var(--border, #DCE3DC); padding: 4px 6px; }
+  .admin-block-table th, .admin-block-table td { border: 1px solid var(--border, #e5e3df); padding: 4px 6px; }
   .admin-wishes { margin-top: 6px; }
-  .admin-wish { background: var(--bg, #EEF3F0); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; word-break: break-word; }
-  .admin-wish-meta { color: var(--text-muted, #5C6A61); font-size: 12px; margin-bottom: 2px; }
+  .admin-wish { background: var(--bg, #fafaf9); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; word-break: break-word; }
+  .admin-wish-meta { color: var(--text-muted, #5d5b54); font-size: 12px; margin-bottom: 2px; }
 
   /* 手機版：縮小外圍留白與字體，讓表格捲動區更明顯是「可以左右滑」而不是版面跑掉 */
   @media (max-width: 600px) {
@@ -126,8 +126,8 @@
   .admin-table th { color: var(--text-muted); font-weight: 500; font-size: 12px; }
   .admin-table tbody tr:hover td { background: color-mix(in srgb, var(--text) 3%, transparent); }
   #admin-theme-btn { border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
-  #admin-theme-panel { border-radius: var(--radius-md, 10px); box-shadow: 0 8px 32px rgba(0,0,0,0.14); }
-  .admin-card button:focus-visible, .admin-card a:focus-visible, #admin-theme-btn:focus-visible { outline: 2px solid var(--primary, #3d6079); outline-offset: 2px; }
+  #admin-theme-panel { border-radius: var(--radius-md, 12px); box-shadow: 0 8px 32px rgba(0,0,0,0.14); }
+  .admin-card button:focus-visible, .admin-card a:focus-visible, #admin-theme-btn:focus-visible { outline: 2px solid var(--primary, #5645d4); outline-offset: 2px; }
 
   /* v21p30：緊湊版面（減少四周留白，內容欄加寬；只改間距不改配色） */
   body { padding: 12px 10px; }
@@ -155,3 +155,28 @@
   .admin-table td:first-child, .admin-table th:first-child { min-width: 96px; }
   .admin-table td.admin-url-cell { white-space: normal; min-width: 240px; max-width: 340px; }
   @media (max-width: 680px) { .admin-table td.admin-url-cell { max-width: none; } }
+
+  /* Notion 風格（與主網頁 style.css 同一套 token）：hairline、粉彩標籤、紫 primary／藍 link */
+  body { background: var(--bg); }
+  .admin-card { border-radius: var(--radius-md, 12px); box-shadow: var(--shadow-sm, 0 1px 2px rgba(15,15,15,.05)); }
+  .admin-card h1, .admin-section-title { color: var(--ink, #1a1a1a); }
+  .admin-primary-btn:hover, .admin-primary-btn:active { background: var(--primary-pressed, #4534b3); }
+  .admin-secondary-btn:hover { background: var(--surface-soft, #fafaf9); border-color: color-mix(in srgb, var(--text, #37352f) 28%, var(--border, #e5e3df)); }
+  .admin-link, .admin-link-btn { color: var(--link, #0075de); }
+  .admin-link-btn.admin-danger { color: var(--danger, #c93a36); }
+  .admin-uid-box { background: var(--surface-soft, #fafaf9); border-radius: 8px; }
+  .admin-table th { background: var(--surface-muted, #f6f5f4); }
+  .admin-table tbody tr:hover td { background: var(--surface-soft, #fafaf9); }
+  .admin-badge-active { background: var(--pastel-mint, #dbeddb); color: var(--pastel-ink, #37352f); }
+  .admin-badge-disabled { background: var(--pastel-rose, #f5e0e9); color: var(--danger, #c93a36); }
+  .admin-day-block { border-radius: var(--radius-md, 12px); }
+  .admin-wish { background: var(--pastel-yellow, #fdecc8); color: var(--pastel-ink, #37352f); }
+  .admin-wish-meta { color: color-mix(in srgb, var(--pastel-ink, #37352f) 62%, transparent); }
+  #admin-theme-btn { border-radius: 8px; box-shadow: var(--shadow-md, 0 4px 12px rgba(15,15,15,.08)); }
+  #admin-theme-panel { border-radius: var(--radius-md, 12px); box-shadow: var(--shadow-lg, 0 12px 32px rgba(15,15,15,.14)); }
+  #admin-root input, #admin-root select, #admin-root textarea { border: 1px solid var(--border); border-radius: var(--radius-sm, 6px); font-family: inherit; }
+  #admin-root input:focus, #admin-root select:focus, #admin-root textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+  @media (max-width: 680px) { .admin-table tr { border-radius: var(--radius-md, 12px); } }

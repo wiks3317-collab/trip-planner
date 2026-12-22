@@ -4,18 +4,18 @@
 // ⚠️ 主題清單與自訂欄位需與 app.js 的 THEME_PRESETS／PALETTE_FIELDS 保持一致。
 (function () {
   var THEMES = [
-    ["auto", "跟隨系統", "#ffffff", "#171a21"], ["light", "淺色", "#f6f7f9", "#2563eb"],
-    ["dark", "深色", "#0f1115", "#4c8dff"], ["sepia", "護眼米黃", "#f1e8d4", "#a8652a"],
-    ["forest", "森林綠", "#eaf2ec", "#2f855a"], ["ocean", "深海藍", "#0b1e2d", "#2bb3d9"],
-    ["dracula", "紫夜", "#282a36", "#bd93f9"], ["custom", "自訂", "", ""]
+    ["auto", "跟隨系統", "#ffffff", "#191919"], ["light", "淺色", "#ffffff", "#5645d4"],
+    ["dark", "深色", "#191919", "#5645d4"], ["sepia", "護眼米黃", "#f1e8d4", "#a8652a"],
+    ["forest", "森林綠", "#eaf2ec", "#2f855a"], ["ocean", "深海藍", "#16222b", "#2bb3d9"],
+    ["dracula", "紫夜", "#23232e", "#8e6fd8"], ["custom", "自訂", "", ""]
   ];
   var FIELDS = [
     ["bg", "--bg", "頁面背景"], ["card", "--card-bg", "卡片背景"], ["surface", "--surface-muted", "淡色底"],
     ["text", "--text", "文字"], ["muted", "--text-muted", "次要文字"], ["border", "--border", "邊框"],
     ["primary", "--primary", "主色（按鈕）"], ["onPrimary", "--on-primary", "主色上的文字"], ["accent", "--accent", "強調色"]
   ];
-  var DEFAULT_PALETTE = { bg: "#f6f7f9", card: "#ffffff", surface: "#eef0f3", text: "#1f2328", muted: "#6b7280",
-    border: "#d0d7de", primary: "#2563eb", onPrimary: "#ffffff", accent: "#D98E2B" };
+  var DEFAULT_PALETTE = { bg: "#f6f5f4", card: "#ffffff", surface: "#fafaf9", text: "#37352f", muted: "#5d5b54",
+    border: "#e5e3df", primary: "#5645d4", onPrimary: "#ffffff", accent: "#0075de" };
   var LS_A = "tp_appearance", LS_P = "tp_custom_palette";
   var html = document.documentElement;
 
