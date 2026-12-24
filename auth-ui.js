@@ -353,8 +353,8 @@ function renderNewTripModal() {
   function rowHtml(m, idx) {
     return `
       <div class="block-editor-row" data-row="${m.localId}">
-        <input type="text" placeholder="成員姓名 / 暱稱" value="${escapeHtml(m.name)}" data-field="name" data-row="${m.localId}" class="u-flex-1 u-min-width-120px u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
-        <select data-field="permission" data-row="${m.localId}" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
+        <input type="text" placeholder="成員姓名 / 暱稱" value="${escapeHtml(m.name)}" data-field="name" data-row="${m.localId}" class="u-flex-1 u-min-width-120px u-padding-8px u-border-1px-solid-var-border u-border-radius-var-radius-input">
+        <select data-field="permission" data-row="${m.localId}" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-var-radius-input">
           <option value="owner" ${m.permission === "owner" ? "selected" : ""}>統籌人（可編輯+管理成員）</option>
           <option value="editor" ${m.permission === "editor" ? "selected" : ""}>可編輯行程</option>
           <option value="viewer" ${m.permission === "viewer" ? "selected" : ""}>僅可瀏覽</option>
@@ -474,7 +474,7 @@ function renderAccessGate() {
     ${note ? `<p class="u-margin-0-0-6px">${note}</p>` : ""}
     <p class="u-margin-0-0-4px u-color-var-text-muted u-font-size-13px">你是透過邀請連結進來的。請輸入你的名字或暱稱，送出申請後，統籌人核准就能加入。</p>
     <div class="u-display-flex u-gap-8px u-max-width-420px u-margin-12px-auto-0">
-      <input type="text" id="request-name-input" maxlength="${ACCESS_REQUEST_NAME_MAX}" placeholder="你的名字或暱稱" autocomplete="nickname" class="u-flex-1 u-min-width-0 u-padding-10px u-border-1px-solid-var-border u-border-radius-8px">
+      <input type="text" id="request-name-input" maxlength="${ACCESS_REQUEST_NAME_MAX}" placeholder="你的名字或暱稱" autocomplete="nickname" class="u-flex-1 u-min-width-0 u-padding-10px u-border-1px-solid-var-border u-border-radius-var-radius-input">
       <button class="primary-btn" id="request-edit-access-btn">送出申請</button>
     </div>`;
   const noInviteHtml = (note) => `

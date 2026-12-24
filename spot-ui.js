@@ -1,8 +1,8 @@
 // 天數/景點 UI：確認框、時間欄位、天數與景點 modal、內容區塊編輯、景點頁、願望編輯。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p51";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p51";
-import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p51";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p52";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p52";
+import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p52";
 
 export function createSpotUi({ state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary, isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref, spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks, deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish, loadMoreWishes }) {
 function openConfirm(message, onConfirm) {
@@ -210,7 +210,7 @@ function renderBlockEditModal(type, existing, onSave) {
     bodyHtml = `
       <div class="form-row"><label>圖片網址</label><input type="text" id="blk-url" placeholder="https://..." value="${escapeHtml(existing?.url || "")}"></div>
       <div class="form-row"><label>圖片說明（選填）</label><input type="text" id="blk-caption" value="${escapeHtml(existing?.caption || "")}"></div>
-      ${safeMediaUrl(existing?.url) ? `<img src="${escapeHtml(safeMediaUrl(existing.url))}" referrerpolicy="no-referrer" class="u-max-width-100 u-border-radius-8px u-margin-bottom-8px">` : ""}
+      ${safeMediaUrl(existing?.url) ? `<img src="${escapeHtml(safeMediaUrl(existing.url))}" referrerpolicy="no-referrer" class="u-max-width-100 u-border-radius-var-radius-sm u-margin-bottom-8px">` : ""}
     `;
   } else if (type === "table") {
     const rows = existing?.rows || [["欄位1", "欄位2"], ["", ""]];

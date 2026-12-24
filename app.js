@@ -3,29 +3,29 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p51";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p51";
-import { fetchExchangeRate } from "./currency.js?v=21p51";
-import { createExpenseStore } from "./expense-store.js?v=21p51";
-import { createItineraryStore } from "./itinerary-store.js?v=21p51";
-import { createWishStore } from "./wish-store.js?v=21p51";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p51";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p51";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p52";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p52";
+import { fetchExchangeRate } from "./currency.js?v=21p52";
+import { createExpenseStore } from "./expense-store.js?v=21p52";
+import { createItineraryStore } from "./itinerary-store.js?v=21p52";
+import { createWishStore } from "./wish-store.js?v=21p52";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p52";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p52";
 import {
   THEME_PRESETS, STYLE_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p51";
-import { createSyncOffline } from "./sync-offline.js?v=21p51";
-import { createTravelUi } from "./travel-ui.js?v=21p51";
-import { createSpotUi } from "./spot-ui.js?v=21p51";
-import { createExpensesUi } from "./expenses-ui.js?v=21p51";
-import { endpointFor } from "./travel.js?v=21p51";
-import { createSettingsUi } from "./settings-ui.js?v=21p51";
-import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p51";
-import { createAuthUi } from "./auth-ui.js?v=21p51";
-import { createTripHomeUi } from "./trip-home-ui.js?v=21p51";
-import { createMembersUi } from "./members-ui.js?v=21p51";
+} from "./appearance.js?v=21p52";
+import { createSyncOffline } from "./sync-offline.js?v=21p52";
+import { createTravelUi } from "./travel-ui.js?v=21p52";
+import { createSpotUi } from "./spot-ui.js?v=21p52";
+import { createExpensesUi } from "./expenses-ui.js?v=21p52";
+import { endpointFor } from "./travel.js?v=21p52";
+import { createSettingsUi } from "./settings-ui.js?v=21p52";
+import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p52";
+import { createAuthUi } from "./auth-ui.js?v=21p52";
+import { createTripHomeUi } from "./trip-home-ui.js?v=21p52";
+import { createMembersUi } from "./members-ui.js?v=21p52";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,

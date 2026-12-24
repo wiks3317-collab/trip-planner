@@ -69,7 +69,7 @@ function renderManageMembersModal() {
         </div>`;
       }).join("") : `<div class="u-font-size-12px u-color-var-text-muted u-margin-bottom-6px">尚未綁定任何裝置（UID）。</div>`}
       <div class="u-display-flex u-gap-6px u-margin-top-6px">
-        <input type="text" placeholder="手動貼上要加入的 UID" data-add-uid-input="${escapeHtml(m.id)}" class="u-flex-1 u-padding-6px-8px u-font-size-12px u-border-1px-solid-var-border u-border-radius-6px">
+        <input type="text" placeholder="手動貼上要加入的 UID" data-add-uid-input="${escapeHtml(m.id)}" class="u-flex-1 u-padding-6px-8px u-font-size-12px u-border-1px-solid-var-border u-border-radius-var-radius-input">
         <button class="secondary-btn small-btn add-uid-btn" data-row="${escapeHtml(m.id)}">＋ 新增</button>
       </div>`;
   }
@@ -81,7 +81,7 @@ function renderManageMembersModal() {
     overlay.id = "member-name-editor-overlay";
     overlay.style.cssText = "position:fixed;inset:0;z-index:120;background:rgba(20,25,22,.42);display:flex;align-items:center;justify-content:center;padding:20px;";
     overlay.innerHTML = `
-      <div role="dialog" aria-modal="true" aria-label="修改成員名稱" class="u-width-100 u-max-width-360px u-background-var-card-bg u-color-var-text u-border-radius-16px u-padding-20px u-box-shadow-0-12px-40px-rgba-0-0-0-22">
+      <div role="dialog" aria-modal="true" aria-label="修改成員名稱" class="u-width-100 u-max-width-360px u-background-var-card-bg u-color-var-text u-border-radius-var-radius-lg u-padding-20px u-box-shadow-0-12px-40px-rgba-0-0-0-22">
         <div class="modal-title">修改成員名稱</div>
         <div class="form-row"><label for="member-name-editor-input">成員名稱</label><input id="member-name-editor-input" type="text" maxlength="40" value="${escapeHtml(member.name || "")}" autocomplete="off"></div>
         <div class="form-actions">
@@ -116,7 +116,7 @@ function renderManageMembersModal() {
           <span class="u-flex-1 u-min-width-0 u-overflow-wrap-anywhere">${escapeHtml(m.name || "未命名成員")}</span>
           <button type="button" class="u-display-inline-flex u-align-items-center u-justify-content-center u-flex-0-0-auto u-min-width-34px u-min-height-34px u-font-size-18px u-cursor-pointer icon-btn edit-member-name-btn" data-row="${escapeHtml(m.id)}" title="修改成員名稱" aria-label="修改成員名稱">✏️</button>
         </div>
-        <select data-field="permission" data-row="${escapeHtml(m.id)}" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
+        <select data-field="permission" data-row="${escapeHtml(m.id)}" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-var-radius-input">
           <option value="owner" ${m.permission === "owner" ? "selected" : ""}>統籌人</option>
           <option value="editor" ${m.permission === "editor" ? "selected" : ""}>可編輯</option>
           <option value="viewer" ${m.permission === "viewer" ? "selected" : ""}>唯讀</option>
@@ -218,16 +218,16 @@ function renderManageMembersModal() {
             <span class="status-tag status-${status}">${inviteLinkStatusLabel(status)}</span>
           </div>
           <div class="u-font-size-11px u-color-var-text-muted u-margin-top-2px">${escapeHtml(usageText)}</div>
-          <div class="u-margin-top-7px u-padding-7px-9px u-background-var-surface-muted-f6f8f6 u-border-radius-6px">
+          <div class="u-margin-top-7px u-padding-7px-9px u-background-var-surface-muted-f6f8f6 u-border-radius-var-radius-sm">
             <div class="u-font-size-10px u-color-var-text-muted">12 碼代碼</div>
             <code class="u-font-size-16px u-letter-spacing-2px u-font-weight-700 u-word-break-break-all">${escapeHtml(link.id)}</code>
           </div>
           <div class="u-margin-top-6px u-font-size-11px u-word-break-break-all u-color-var-text-muted">${escapeHtml(inviteUrl)}</div>
           <div class="u-display-flex u-gap-6px u-flex-wrap-wrap u-align-items-center u-margin-top-8px">
             <button class="secondary-btn small-btn copy-invite-btn" data-url="${escapeHtml(inviteUrl)}">📋 複製</button>
-            <input type="datetime-local" class="u-padding-6px-8px u-font-size-12px u-border-1px-solid-var-border u-border-radius-6px invite-expiry-input" data-code="${escapeHtml(link.id)}" value="${toDatetimeLocalValue(link.expiresAt)}"  ${status === "revoked" ? "disabled" : ""}>
+            <input type="datetime-local" class="u-padding-6px-8px u-font-size-12px u-border-1px-solid-var-border u-border-radius-var-radius-input invite-expiry-input" data-code="${escapeHtml(link.id)}" value="${toDatetimeLocalValue(link.expiresAt)}"  ${status === "revoked" ? "disabled" : ""}>
             <button class="secondary-btn small-btn save-invite-expiry-btn" data-code="${escapeHtml(link.id)}" ${status === "revoked" ? "disabled" : ""}>更新到期時間</button>
-            <input type="number" min="1" max="10000" class="u-width-110px u-padding-6px-8px u-font-size-12px u-border-1px-solid-var-border u-border-radius-6px invite-maxuses-input" data-code="${escapeHtml(link.id)}" value="${link.maxUses || ""}" placeholder="次數上限"  ${status === "revoked" ? "disabled" : ""}>
+            <input type="number" min="1" max="10000" class="u-width-110px u-padding-6px-8px u-font-size-12px u-border-1px-solid-var-border u-border-radius-var-radius-input invite-maxuses-input" data-code="${escapeHtml(link.id)}" value="${link.maxUses || ""}" placeholder="次數上限"  ${status === "revoked" ? "disabled" : ""}>
             <button class="secondary-btn small-btn save-invite-maxuses-btn" data-code="${escapeHtml(link.id)}" ${status === "revoked" ? "disabled" : ""}>更新次數上限</button>
             <button class="danger-btn small-btn delete-invite-btn" data-code="${escapeHtml(link.id)}">${status === "revoked" ? "刪除" : "撤銷並刪除"}</button>
           </div>
@@ -299,9 +299,9 @@ function renderManageMembersModal() {
     const defaults = inviteDefaults();
     wrap.innerHTML = `
       <div class="u-display-flex u-gap-6px u-flex-wrap-wrap u-margin-bottom-6px">
-        <input type="text" id="new-invite-label" placeholder="連結用途（選填，例如：家族群組）" class="u-flex-1 u-min-width-140px u-padding-8px u-border-1px-solid-var-border u-border-radius-8px u-font-size-13px">
-        <input type="datetime-local" id="new-invite-expiry" value="${toDatetimeLocalValue(defaults.expiresAt)}" aria-label="邀請連結到期時間（預設 7 天後）" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px u-font-size-13px">
-        <input type="number" min="1" max="10000" id="new-invite-maxuses" value="${defaults.maxUses}" placeholder="次數上限（預設 5）" aria-label="邀請連結使用次數上限（預設 5 次）" class="u-width-150px u-padding-8px u-border-1px-solid-var-border u-border-radius-8px u-font-size-13px">
+        <input type="text" id="new-invite-label" placeholder="連結用途（選填，例如：家族群組）" class="u-flex-1 u-min-width-140px u-padding-8px u-border-1px-solid-var-border u-border-radius-var-radius-input u-font-size-13px">
+        <input type="datetime-local" id="new-invite-expiry" value="${toDatetimeLocalValue(defaults.expiresAt)}" aria-label="邀請連結到期時間（預設 7 天後）" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-var-radius-input u-font-size-13px">
+        <input type="number" min="1" max="10000" id="new-invite-maxuses" value="${defaults.maxUses}" placeholder="次數上限（預設 5）" aria-label="邀請連結使用次數上限（預設 5 次）" class="u-width-150px u-padding-8px u-border-1px-solid-var-border u-border-radius-var-radius-input u-font-size-13px">
         <button class="primary-btn small-btn" id="create-invite-btn">＋ 建立邀請連結</button>
       </div>
       <p class="u-font-size-11px u-color-var-text-muted u-margin-0-0-10px">預設 7 天到期、最多核准 5 次；可自行調整，清空欄位才表示永久有效／無限次。建立後仍可隨時回來調整，也可以同時建立多組（例如分別給不同群組）。</p>
@@ -454,7 +454,7 @@ function renderManageMembersModal() {
           ${link ? `<div class="u-font-size-11px u-color-var-text-muted u-margin-top-2px">來源連結：${escapeHtml(link.label || "（未命名連結）")}${link.maxUses ? `　已核准 ${approvedSoFar} ／ ${link.maxUses} 次` : ""}</div>` : ""}
           ${atCap ? `<div class="u-font-size-11px u-color-var-danger u-margin-top-2px">⚠️ 這組連結已達你設定的次數上限，核准前會再次跟你確認。</div>` : ""}
           <div class="u-display-flex u-gap-6px u-align-items-center u-margin-top-8px">
-            <select data-request-member="${escapeHtml(r.id)}" class="u-flex-1 u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
+            <select data-request-member="${escapeHtml(r.id)}" class="u-flex-1 u-padding-8px u-border-1px-solid-var-border u-border-radius-var-radius-input">
               <option value="">選擇要綁定的成員</option>
               <option value="${NEW_MEMBER_VIEWER}" ${!nameMatch && reqName ? "selected" : ""}>＋ 新增${newLabel}為成員（唯讀，預設）</option>
               <option value="${NEW_MEMBER_EDITOR}">＋ 新增${newLabel}為成員（可編輯）</option>

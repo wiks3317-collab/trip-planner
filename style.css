@@ -51,6 +51,11 @@
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  /* 語意圓角（6 風格各自覆寫）：按鈕／標籤／輸入框全站只吃這三個 token，
+     不再寫死 px，避免部分按鈕沒跟風格統一。預設值＝未套風格時的 Notion 階梯。 */
+  --radius-btn: 6px;
+  --radius-chip: 4px;
+  --radius-input: 6px;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) {
@@ -157,7 +162,7 @@ body.has-bg-image { background: transparent; }
 
 .hidden { display: none !important; }
 
-button { font-family: inherit; cursor: pointer; }
+button { font-family: inherit; cursor: pointer; border-radius: var(--radius-btn); }
 
 h1, h2, h3 { font-family: var(--font-heading); }
 
@@ -201,7 +206,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   color: var(--primary-dark);
   border: none;
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -212,7 +217,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   font-size: 18px;
   line-height: 1;
   padding: 7px 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-btn);
   color: var(--text);
 }
 .icon-btn:hover { background: var(--bg); }
@@ -265,7 +270,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
 }
 #trip-list li {
   padding: 11px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
   cursor: pointer;
   display: flex;
   justify-content: space-between;
@@ -289,7 +294,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   display: flex; align-items: center; gap: 12px; width: 100%;
   padding: 12px 14px; text-align: left;
   background: var(--card-bg); color: var(--text);
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  border: 1px solid var(--border); border-radius: var(--radius-btn);
 }
 .settings-item:hover { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--card-bg)); }
 .settings-item-icon { font-size: 22px; line-height: 1; }
@@ -324,7 +329,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   color: var(--on-primary);
   border: none;
   padding: 11px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
   font-size: 14px;
   font-weight: 600;
   transition: background 0.12s;
@@ -336,7 +341,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   color: var(--text);
   border: 1px solid var(--border);
   padding: 10px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
   font-size: 14px;
   font-weight: 600;
 }
@@ -346,12 +351,12 @@ h1, h2, h3 { font-family: var(--font-heading); }
   color: var(--danger);
   border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--card-bg));
   padding: 8px 14px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
   font-size: 13px;
   font-weight: 600;
 }
 .full-width { width: 100%; }
-.small-btn { padding: 6px 11px; font-size: 12.5px; border-radius: 7px; }
+.small-btn { padding: 6px 11px; font-size: 12.5px; border-radius: var(--radius-btn); }
 
 /* ================= Main content ================= */
 #app-root {
@@ -379,7 +384,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   color: var(--text);
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .breadcrumb {
@@ -407,7 +412,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   margin-bottom: 16px;
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   padding: 4px;
 }
 .tab-btn {
@@ -415,7 +420,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   border: none;
   background: none;
   padding: 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-btn);
   font-size: 13.5px;
   font-weight: 600;
   color: var(--text-muted);
@@ -431,7 +436,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-left: 5px solid var(--primary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   padding: 13px 16px;
   margin-bottom: 16px;
   text-align: left;
@@ -461,7 +466,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   gap: 12px;
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
   padding: 11px 14px;
   text-align: left;
 }
@@ -492,7 +497,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   gap: 12px;
   padding: 13px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   margin-bottom: 9px;
   background: var(--card-bg);
 }
@@ -504,7 +509,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
 .reorder-btn {
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-btn);
   font-size: 9px;
   line-height: 1;
   padding: 3px 5px;
@@ -550,7 +555,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
 .expense-item {
   padding: 13px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   margin-bottom: 8px;
   background: var(--card-bg);
 }
@@ -566,7 +571,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   color: var(--primary-dark);
   background: color-mix(in srgb, var(--primary) 12%, var(--card-bg));
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
   margin-left: 4px;
   vertical-align: middle;
 }
@@ -610,7 +615,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   width: 100%;
   padding: 10px 11px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-input);
   font-size: 14px;
   font-family: inherit;
   background: var(--card-bg);
@@ -620,7 +625,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
 .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; }
 .checkbox-chip {
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-btn);
   padding: 7px 13px;
   font-size: 13px;
   font-weight: 600;
@@ -649,7 +654,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   max-width: 480px;
   max-height: 90vh;
   overflow-y: auto;
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   padding: 20px;
   animation: sheetUp 0.18s cubic-bezier(.2,.8,.3,1);
 }
@@ -672,7 +677,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   bottom: 0;
   top: 6vh;
   background: var(--card-bg);
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   display: flex;
   flex-direction: column;
   animation: sheetUp 0.2s cubic-bezier(.2,.8,.3,1);
@@ -693,7 +698,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   font-size: 14px;
   font-weight: 600;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-btn);
 }
 #spot-panel-header-title {
   font-family: var(--font-heading);
@@ -726,7 +731,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   background: var(--text);
   color: var(--on-primary);
   padding: 10px 18px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-size: 13px;
   box-shadow: 0 4px 14px rgba(0,0,0,0.22);
 }
@@ -739,7 +744,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   align-items: center;
   padding: 13px 15px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
   font-size: 15px;
   font-weight: 600;
   background: var(--card-bg);
@@ -751,7 +756,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   color: var(--text-muted);
   background: var(--bg);
   padding: 3px 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
 }
 
 .status-tag {
@@ -759,7 +764,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   font-size: 11px;
   font-weight: 600;
   padding: 3px 9px;
-  border-radius: 6px;
+  border-radius: var(--radius-chip);
   background: var(--bg);
   color: var(--text-muted);
 }
@@ -798,7 +803,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
 }
 .theme-swatch {
   border: 2px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   padding: 8px 6px;
   text-align: center;
   background: var(--bg);
@@ -818,7 +823,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
   flex: 1;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-btn);
   background: var(--card-bg);
   font-weight: 600;
   font-size: 13px;
@@ -858,12 +863,12 @@ h1, h2, h3 { font-family: var(--font-heading); }
 .time-field .time-colon { font-weight: 600; color: var(--text-muted); }
 
 /* v21p12：自訂色盤 */
-.palette-editor { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-muted); }
+.palette-editor { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-muted); }
 .palette-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .palette-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
-.palette-item input[type="color"] { width: 38px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--card-bg); cursor: pointer; flex: none; }
+.palette-item input[type="color"] { width: 38px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-input); background: var(--card-bg); cursor: pointer; flex: none; }
 .palette-hint { font-size: 12px; color: var(--text-muted); margin: 0 0 10px; }
-.palette-editor select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card-bg); color: var(--text); }
+.palette-editor select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-input); background: var(--card-bg); color: var(--text); }
 .palette-editor .form-actions { flex-wrap: wrap; align-items: center; }
 
 /* ---------- v21p13：交通時間 ---------- */
@@ -877,7 +882,7 @@ h1, h2, h3 { font-family: var(--font-heading); }
 }
 .travel-chip {
   font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text);
-  background: var(--surface-muted); border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface-muted); border: 1px solid var(--border); border-radius: var(--radius-btn);
   padding: 4px 11px; cursor: pointer;
 }
 .travel-chip.static { cursor: default; }
@@ -886,7 +891,7 @@ button.travel-chip:hover { border-color: var(--primary); }
 .travel-link, .travel-link-btn {
   display: inline-block; font: inherit; font-size: 12px; font-weight: 600;
   color: var(--primary-dark); text-decoration: none; cursor: pointer;
-  background: var(--card-bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 11px;
+  background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-btn); padding: 4px 11px;
 }
 .travel-link:hover, .travel-link-btn:hover { border-color: var(--primary); }
 .travel-note {
@@ -925,7 +930,7 @@ button:focus:not(:focus-visible) { outline: none; }
   backdrop-filter: blur(12px);
 }
 #header-trip-name { font-size: 18px; letter-spacing: -0.01em; }
-.icon-btn { border-radius: 8px; color: var(--text-muted); }
+.icon-btn { border-radius: var(--radius-btn); color: var(--text-muted); }
 .icon-btn:hover { background: var(--surface-muted); color: var(--text); }
 #current-member-badge { background: var(--surface-muted); color: var(--text); font-weight: 500; }
 
@@ -940,12 +945,12 @@ button:focus:not(:focus-visible) { outline: none; }
 .card { padding: 14px 16px; margin-bottom: 10px; }
 .section-title { margin: 18px 0 8px; padding: 6px 14px; font-size: 15px; }
 .day-selector-btn { border-left: 1px solid var(--border); }
-.status-tag, .currency-tag, .member-pick-btn .perm-tag { border-radius: 4px; }
-.toast { border-radius: 8px; }
+.status-tag, .currency-tag, .member-pick-btn .perm-tag { border-radius: var(--radius-chip); }
+.toast { border-radius: var(--radius-md); }
 
 /* 行程／記帳頁籤：有色方框 */
 .tabs { gap: 4px; padding: 4px; background: var(--card-bg); border: 0; border-radius: var(--radius-md); }
-.tab-btn { padding: 9px; border-radius: var(--radius-sm); }
+.tab-btn { padding: 9px; border-radius: var(--radius-btn); }
 .tab-btn:hover { color: var(--text); }
 .tab-btn.active { background: var(--primary); color: var(--on-primary); }
 
@@ -1029,7 +1034,7 @@ body.logged-out #header-actions { display: none; }
 
 
 /* v21p23：側邊選單的行程總覽快捷入口 */
-.menu-home-btn{display:flex;align-items:center;gap:10px;width:calc(100% - 20px);min-height:44px;margin:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:color-mix(in srgb,var(--primary) 8%,var(--card-bg));color:var(--text);font:inherit;font-weight:600;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.menu-home-btn{display:flex;align-items:center;gap:10px;width:calc(100% - 20px);min-height:44px;margin:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-btn);background:color-mix(in srgb,var(--primary) 8%,var(--card-bg));color:var(--text);font:inherit;font-weight:600;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease}
 .menu-home-btn:hover{background:color-mix(in srgb,var(--primary) 14%,var(--card-bg));border-color:var(--primary)}
 .menu-home-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 65%,transparent);outline-offset:2px}
 .menu-home-btn span{flex:1}
@@ -1056,16 +1061,16 @@ a { color: var(--link); }
   -webkit-backdrop-filter: none; backdrop-filter: none;
   border-bottom: 1px solid var(--border);
 }
-.icon-btn { border-radius: var(--radius-sm); color: var(--text-muted); }
+.icon-btn { border-radius: var(--radius-btn); color: var(--text-muted); }
 .icon-btn:hover { background: var(--surface-muted); color: var(--ink); }
-#current-member-badge { background: var(--pastel-lavender); color: var(--primary-text); border-radius: var(--radius-xs); }
+#current-member-badge { background: var(--pastel-lavender); color: var(--primary-text); border-radius: var(--radius-chip); }
 
 /* 側邊選單：Notion sidebar 暖灰底 */
 #trip-menu { background: var(--sidebar); box-shadow: var(--shadow-lg); }
-#trip-list li { border-radius: var(--radius-sm); color: var(--text); }
+#trip-list li { border-radius: var(--radius-btn); color: var(--text); }
 #trip-list li:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
 #trip-list li.active { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--ink); box-shadow: inset 2px 0 0 var(--primary); }
-.menu-home-btn { border-radius: 8px; background: var(--card-bg); border-color: var(--border); }
+.menu-home-btn { border-radius: var(--radius-btn); background: var(--card-bg); border-color: var(--border); }
 .menu-home-btn:hover { background: var(--surface-soft); border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
 #menu-overlay, #modal-overlay, #spot-panel-overlay {
   background: rgba(15, 15, 15, 0.5);
@@ -1073,13 +1078,13 @@ a { color: var(--link); }
 }
 
 /* 按鈕：primary 紫、按壓轉 pressed；次要鈕白底 hairline */
-.primary-btn { border-radius: var(--radius-sm); box-shadow: none; }
+.primary-btn { border-radius: var(--radius-btn); box-shadow: none; }
 .primary-btn:hover, .primary-btn:active { background: var(--primary-pressed); }
-.secondary-btn { border-radius: var(--radius-sm); background: var(--card-bg); }
+.secondary-btn { border-radius: var(--radius-btn); background: var(--card-bg); }
 .secondary-btn:hover { background: var(--surface-soft); border-color: color-mix(in srgb, var(--text) 28%, var(--border)); color: var(--ink); }
-.danger-btn { border-radius: var(--radius-sm); }
-.small-btn { border-radius: var(--radius-sm); }
-.settings-item { border-radius: 8px; box-shadow: var(--shadow-sm); }
+.danger-btn { border-radius: var(--radius-btn); }
+.small-btn { border-radius: var(--radius-btn); }
+.settings-item { border-radius: var(--radius-btn); box-shadow: var(--shadow-sm); }
 .settings-item:hover { background: var(--surface-soft); border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
 
 /* 卡片與標題：hairline＋12px 圓角＋極淡陰影；標題回到 Notion 式純文字標題 */
@@ -1093,8 +1098,8 @@ body.has-bg-image .section-title { background: var(--card-bg); border: 1px solid
 .empty-hint { background: var(--surface-soft); border: 1px dashed var(--border); border-radius: var(--radius-md); }
 
 /* 頁籤：surface 容器＋primary 選取 */
-.tabs { background: var(--surface-muted); border: 1px solid var(--border); border-radius: 8px; }
-.tab-btn { border-radius: var(--radius-sm); color: var(--text-muted); }
+.tabs { background: var(--surface-muted); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.tab-btn { border-radius: var(--radius-btn); color: var(--text-muted); }
 .tab-btn:hover { color: var(--ink); }
 .tab-btn.active { background: var(--primary); color: var(--on-primary); }
 .tab-btn.active:hover { background: var(--primary-pressed); color: var(--on-primary); }
@@ -1102,30 +1107,30 @@ body.has-bg-image .section-title { background: var(--card-bg); border: 1px solid
 /* 天數選擇與景點／支出清單 */
 .day-selector-btn { border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 .day-selector-btn:hover { background: var(--surface-soft); }
-.day-selector-num { background: var(--pastel-lavender); color: var(--primary-text); padding: 2px 9px; border-radius: var(--radius-xs); }
-.day-select-item { border-radius: 8px; }
+.day-selector-num { background: var(--pastel-lavender); color: var(--primary-text); padding: 2px 9px; border-radius: var(--radius-chip); }
+.day-select-item { border-radius: var(--radius-btn); }
 .day-select-item:hover { background: var(--surface-soft); }
 .day-select-item.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--card-bg)); }
 .day-select-num { background: var(--surface-muted); border-radius: var(--radius-xs); }
-.spot-item, .expense-item { border-radius: 8px; box-shadow: var(--shadow-sm); }
+.spot-item, .expense-item { border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 .spot-item:hover, .expense-item:hover { background: var(--surface-soft); border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); }
 .spot-time, .expense-amount { color: var(--primary-text); }
-.reorder-btn { background: var(--surface-soft); border-radius: var(--radius-xs); }
+.reorder-btn { background: var(--surface-soft); border-radius: var(--radius-btn); }
 .reorder-btn:not(:disabled):hover { color: var(--primary-text); border-color: var(--primary); }
-.currency-tag { background: var(--pastel-lavender); color: var(--primary-text); border-radius: var(--radius-xs); }
-#expense-list > div > div:first-child { background: var(--surface-muted); border-radius: 8px; box-shadow: none; }
-.travel-row { background: var(--surface-soft); border-radius: 8px; }
-.travel-chip { background: var(--card-bg); border-radius: var(--radius-sm); }
-.travel-link, .travel-link-btn { background: var(--card-bg); color: var(--link); border-radius: var(--radius-sm); }
+.currency-tag { background: var(--pastel-lavender); color: var(--primary-text); border-radius: var(--radius-chip); }
+#expense-list > div > div:first-child { background: var(--surface-muted); border-radius: var(--radius-sm); box-shadow: none; }
+.travel-row { background: var(--surface-soft); border-radius: var(--radius-sm); }
+.travel-chip { background: var(--card-bg); border-radius: var(--radius-btn); }
+.travel-link, .travel-link-btn { background: var(--card-bg); color: var(--link); border-radius: var(--radius-btn); }
 .travel-link:hover, .travel-link-btn:hover { border-color: var(--link); }
 
 /* 內容區塊／許願池：粉彩 callout */
-.block-text { background: var(--surface-soft); border-radius: 8px; }
+.block-text { background: var(--surface-soft); border-radius: var(--radius-sm); }
 .block-table th { background: var(--surface-muted); color: var(--ink); }
-.wish-item { background: var(--pastel-yellow); border: 1px solid color-mix(in srgb, var(--pastel-yellow) 55%, var(--border)); border-radius: 8px; color: var(--pastel-ink); }
+.wish-item { background: var(--pastel-yellow); border: 1px solid color-mix(in srgb, var(--pastel-yellow) 55%, var(--border)); border-radius: var(--radius-sm); color: var(--pastel-ink); }
 .wish-author { color: color-mix(in srgb, var(--pastel-ink) 72%, transparent); }
 .wish-time { color: color-mix(in srgb, var(--pastel-ink) 58%, transparent); }
-.readonly-banner { background: var(--pastel-yellow); border: 1px solid color-mix(in srgb, var(--pastel-yellow) 55%, var(--border)); color: var(--pastel-ink); border-radius: 8px; }
+.readonly-banner { background: var(--pastel-yellow); border: 1px solid color-mix(in srgb, var(--pastel-yellow) 55%, var(--border)); color: var(--pastel-ink); border-radius: var(--radius-sm); }
 
 /* 首頁 hero 與粉彩卡片牆 */
 .welcome-hero {
@@ -1157,17 +1162,17 @@ body.has-bg-image .section-title { background: var(--card-bg); border: 1px solid
 .form-row label { color: var(--text-muted); font-weight: 500; }
 .form-row input[type=text], .form-row input[type=number], .form-row input[type=date],
 .form-row input[type=time], .form-row input[type=datetime-local],
-.form-row select, .form-row textarea { border-radius: var(--radius-sm); background: var(--card-bg); }
+.form-row select, .form-row textarea { border-radius: var(--radius-input); background: var(--card-bg); }
 .form-row input::placeholder, .form-row textarea::placeholder { color: color-mix(in srgb, var(--text-muted) 75%, transparent); }
 .form-row input:focus, .form-row select:focus, .form-row textarea:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
 }
-.checkbox-chip { border-radius: var(--radius-sm); background: var(--card-bg); }
+.checkbox-chip { border-radius: var(--radius-btn); background: var(--card-bg); }
 .checkbox-chip:hover { background: var(--surface-soft); }
 .checkbox-chip.checked { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-.place-chip { background: var(--surface-soft); border-radius: 8px; }
-.place-suggest-list { border-radius: 8px; box-shadow: var(--shadow-md); }
+.place-chip { background: var(--surface-soft); border-radius: var(--radius-sm); }
+.place-suggest-list { border-radius: var(--radius-sm); box-shadow: var(--shadow-md); }
 .place-suggest-item:hover { background: var(--surface-muted); }
 .place-chip-text em { color: var(--primary-text); }
 
@@ -1176,26 +1181,26 @@ body.has-bg-image .section-title { background: var(--card-bg); border: 1px solid
 @media (min-width: 640px) { #modal-box { border-radius: var(--radius-lg); } }
 #spot-panel-box { border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-lg); }
 @media (min-width: 640px) { #spot-panel-box { border-radius: var(--radius-lg); } }
-.toast { background: var(--toast-bg); color: var(--toast-text); border-radius: 8px; box-shadow: var(--shadow-md); }
+.toast { background: var(--toast-bg); color: var(--toast-text); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
 
 /* 成員／狀態標籤 */
-.member-pick-btn { border-radius: 8px; }
+.member-pick-btn { border-radius: var(--radius-btn); }
 .member-pick-btn:hover { background: var(--surface-soft); }
 .member-pick-btn.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--card-bg)); }
-.member-pick-btn .perm-tag, .status-tag { background: var(--surface-muted); border-radius: var(--radius-xs); }
+.member-pick-btn .perm-tag, .status-tag { background: var(--surface-muted); border-radius: var(--radius-chip); }
 .status-tag.status-active { background: var(--pastel-mint); color: var(--pastel-ink); }
 .status-tag.status-expired, .status-tag.status-revoked { background: var(--pastel-rose); color: var(--danger); }
-.member-uid-panel, .invite-link-card { background: var(--surface-soft); border-radius: 8px; }
+.member-uid-panel, .invite-link-card { background: var(--surface-soft); border-radius: var(--radius-sm); }
 .invite-link-card { background: var(--card-bg); }
 
 /* 外觀設定／離線／拖曳 */
-.theme-swatch { background: var(--surface-muted); border-radius: 8px; }
+.theme-swatch { background: var(--surface-muted); border-radius: var(--radius-md); }
 .theme-swatch.active { border-color: var(--primary); }
-.size-option-btn { border-radius: var(--radius-sm); }
+.size-option-btn { border-radius: var(--radius-btn); }
 .size-option-btn.active { border-color: var(--primary); color: var(--primary-text); background: var(--pastel-lavender); }
 .palette-editor { background: var(--surface-soft); border-radius: var(--radius-md); }
-.palette-item input[type="color"], .palette-editor select { border-radius: var(--radius-sm); }
-.offline-status { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px; }
+.palette-item input[type="color"], .palette-editor select { border-radius: var(--radius-input); }
+.offline-status { background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .day-select-item.drag-over, .spot-item.drag-over { outline-color: var(--primary); }
 
 /* inline style 收斂：原 style="..." 宣告改為 utility 類別（u-*），一宣告一類別，置於檔尾維持接近 inline 的覆寫順序 */
@@ -1209,9 +1214,8 @@ body.has-bg-image .section-title { background: var(--card-bg); border: 1px solid
 .u-border-1px-solid-var-border-dce3dc { border:1px solid var(--border,#DCE3DC); }
 .u-border-collapse-collapse { border-collapse:collapse; }
 .u-border-none { border:none; }
-.u-border-radius-16px { border-radius:16px; }
-.u-border-radius-6px { border-radius:6px; }
-.u-border-radius-8px { border-radius:8px; }
+.u-border-radius-var-radius-input { border-radius:var(--radius-input); }
+.u-border-radius-var-radius-lg { border-radius:var(--radius-lg); }
 .u-border-radius-var-radius-md { border-radius:var(--radius-md); }
 .u-border-radius-var-radius-sm { border-radius:var(--radius-sm); }
 .u-border-top-1px-dashed-var-border { border-top:1px dashed var(--border); }
@@ -1375,49 +1379,49 @@ html[data-style] body.has-bg-image{background:transparent}
 /* 可愛粉彩 */
 html[data-style="cute"]:is([data-theme="light"],:not([data-theme])){color-scheme:light;--bg:#fff7f3;--card-bg:#ffffff;--sidebar:#fff7f3;--text:#59404f;--ink:#4a3040;--text-muted:#7d5f70;--border:#f3d9e2;--surface-soft:#fff1f5;--surface-muted:#fff6ec;--primary:#c2255c;--primary-pressed:#a61e4d;--primary-dark:#c2255c;--primary-text:#c2255c;--on-primary:#ffffff;--accent:#d6336c;--link:#c2255c;--danger:#b42318;--pink:#f78fb3;--pastel-peach:#ffe9d9;--pastel-rose:#ffe3ee;--pastel-mint:#e2f6ec;--pastel-sky:#e3f2f9;--pastel-lavender:#efe7fb;--pastel-yellow:#fff3d6;--pastel-ink:#59404f;--toast-bg:#1a1a1a;--toast-text:#ffffff;--shadow-sm:0 2px 6px rgba(194,37,92,.07),0 12px 28px rgba(194,37,92,.10);--shadow-md:0 2px 6px rgba(194,37,92,.07),0 12px 28px rgba(194,37,92,.10);--shadow-lg:0 2px 6px rgba(194,37,92,.07),0 12px 28px rgba(194,37,92,.10)}
 html[data-style="cute"][data-theme="dark"]{color-scheme:dark;--bg:#2b2430;--card-bg:#372f3d;--sidebar:#2b2430;--text:#f6e8ef;--ink:#fff5f9;--text-muted:#c9aec0;--border:#4d4056;--surface-soft:#3e3547;--surface-muted:#3a3142;--primary:#d6336c;--primary-pressed:#c2255c;--primary-dark:#f8a9c6;--primary-text:#f8a9c6;--on-primary:#ffffff;--accent:#f28bb4;--link:#f8a9c6;--danger:#ff9d9d;--pink:#f28bb4;--pastel-peach:#4a3421;--pastel-rose:#4a3049;--pastel-mint:#27473a;--pastel-sky:#24404f;--pastel-lavender:#3d3358;--pastel-yellow:#4a3f1e;--pastel-ink:#ece9e2;--toast-bg:#f1f1ef;--toast-text:#1a1a1a;--shadow-sm:0 2px 6px rgba(194,37,92,.07),0 12px 28px rgba(194,37,92,.10);--shadow-md:0 2px 6px rgba(194,37,92,.07),0 12px 28px rgba(194,37,92,.10);--shadow-lg:0 2px 6px rgba(194,37,92,.07),0 12px 28px rgba(194,37,92,.10)}
-html[data-style="cute"]{--radius-xs:10px;--radius-sm:16px;--radius-md:20px;--radius-lg:26px}
-html[data-style="cute"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn){border-radius:999px}
+html[data-style="cute"]{--radius-xs:10px;--radius-sm:16px;--radius-md:20px;--radius-lg:26px;--radius-btn:999px;--radius-chip:999px;--radius-input:14px}
+html[data-style="cute"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn,.icon-btn,.reorder-btn,#spot-panel-close,.member-pick-btn,.settings-item,.checkbox-chip,.travel-chip,.travel-link,.travel-link-btn,.day-select-item,#trip-list li){border-radius:var(--radius-btn)}
 html[data-style="cute"] :is(.card,#modal-box,#spot-panel-box,.theme-swatch,.spot-item,.expense-item,.day-selector-btn,.palette-editor,.welcome-hero,.trip-dashboard-card,.admin-card){border-width:1.5px;border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
-html[data-style="cute"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:14px}
+html[data-style="cute"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:var(--radius-input)}
 /* 科技 Linear */
 html[data-style="tech"]:is([data-theme="light"],:not([data-theme])){color-scheme:dark;--bg:#010102;--card-bg:#0f1011;--sidebar:#010102;--text:#f7f8f8;--ink:#ffffff;--text-muted:#9ba1ab;--border:#23252a;--surface-soft:#141516;--surface-muted:#18191a;--primary:#5e6ad2;--primary-pressed:#828fff;--primary-dark:#828fff;--primary-text:#828fff;--on-primary:#ffffff;--accent:#828fff;--link:#828fff;--danger:#fb7185;--pink:#828fff;--pastel-peach:#1c1d21;--pastel-rose:#1b1e33;--pastel-mint:#12261f;--pastel-sky:#131e30;--pastel-lavender:#1b1e33;--pastel-yellow:#26221a;--pastel-ink:#ece9e2;--toast-bg:#f1f1ef;--toast-text:#1a1a1a;--shadow-sm:0 0 0 1px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.55);--shadow-md:0 0 0 1px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.55);--shadow-lg:0 0 0 1px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.55)}
 html[data-style="tech"][data-theme="dark"]{color-scheme:dark;--bg:#000000;--card-bg:#0a0a0b;--sidebar:#000000;--text:#f7f8f8;--ink:#ffffff;--text-muted:#9ba1ab;--border:#1c1d21;--surface-soft:#101012;--surface-muted:#141416;--primary:#5e6ad2;--primary-pressed:#828fff;--primary-dark:#828fff;--primary-text:#828fff;--on-primary:#ffffff;--accent:#828fff;--link:#828fff;--danger:#fb7185;--pink:#828fff;--pastel-peach:#16171a;--pastel-rose:#151833;--pastel-mint:#0f211a;--pastel-sky:#101826;--pastel-lavender:#151833;--pastel-yellow:#201c14;--pastel-ink:#ece9e2;--toast-bg:#f1f1ef;--toast-text:#1a1a1a;--shadow-sm:0 0 0 1px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.55);--shadow-md:0 0 0 1px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.55);--shadow-lg:0 0 0 1px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.55)}
-html[data-style="tech"]{--radius-xs:4px;--radius-sm:6px;--radius-md:8px;--radius-lg:8px}
-html[data-style="tech"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn){border-radius:6px}
+html[data-style="tech"]{--radius-xs:4px;--radius-sm:6px;--radius-md:8px;--radius-lg:8px;--radius-btn:6px;--radius-chip:999px;--radius-input:6px}
+html[data-style="tech"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn,.icon-btn,.reorder-btn,#spot-panel-close,.member-pick-btn,.settings-item,.checkbox-chip,.travel-chip,.travel-link,.travel-link-btn,.day-select-item,#trip-list li){border-radius:var(--radius-btn)}
 html[data-style="tech"] :is(.card,#modal-box,#spot-panel-box,.theme-swatch,.spot-item,.expense-item,.day-selector-btn,.palette-editor,.welcome-hero,.trip-dashboard-card,.admin-card){border-width:1px;border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
-html[data-style="tech"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:6px}
+html[data-style="tech"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:var(--radius-input)}
 /* 文青 Airbnb+Pinterest */
 html[data-style="literary"]:is([data-theme="light"],:not([data-theme])){color-scheme:light;--bg:#fbf9f4;--card-bg:#ffffff;--sidebar:#fbf9f4;--text:#222222;--ink:#211922;--text-muted:#6a6a6a;--border:#dddddd;--surface-soft:#f7f7f7;--surface-muted:#f2f2f2;--primary:#211922;--primary-pressed:#000000;--primary-dark:#211922;--primary-text:#211922;--on-primary:#ffffff;--accent:#c13515;--link:#c13515;--danger:#b42318;--pink:#c13515;--pastel-peach:#fdeee9;--pastel-rose:#fdeee9;--pastel-mint:#e9f2ec;--pastel-sky:#eef2f5;--pastel-lavender:#f2eef7;--pastel-yellow:#f7f2e7;--pastel-ink:#222222;--toast-bg:#1a1a1a;--toast-text:#ffffff;--shadow-sm:0 2px 8px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);--shadow-md:0 2px 8px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);--shadow-lg:0 2px 8px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05)}
 html[data-style="literary"][data-theme="dark"]{color-scheme:dark;--bg:#262622;--card-bg:#2e2e2a;--sidebar:#262622;--text:#f6f6f3;--ink:#ffffff;--text-muted:#b8b8b0;--border:#45453f;--surface-soft:#33332e;--surface-muted:#3a3a35;--primary:#f6f6f3;--primary-pressed:#ffffff;--primary-dark:#f6f6f3;--primary-text:#f6f6f3;--on-primary:#211922;--accent:#ff8a70;--link:#ff8a70;--danger:#f0a08e;--pink:#ff8a70;--pastel-peach:#453029;--pastel-rose:#453029;--pastel-mint:#2c3326;--pastel-sky:#2c3438;--pastel-lavender:#36304a;--pastel-yellow:#3d3527;--pastel-ink:#ece9e2;--toast-bg:#f1f1ef;--toast-text:#1a1a1a;--shadow-sm:0 2px 8px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);--shadow-md:0 2px 8px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);--shadow-lg:0 2px 8px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05)}
-html[data-style="literary"]{--radius-xs:6px;--radius-sm:8px;--radius-md:14px;--radius-lg:16px}
-html[data-style="literary"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn){border-radius:999px}
+html[data-style="literary"]{--radius-xs:6px;--radius-sm:8px;--radius-md:14px;--radius-lg:16px;--radius-btn:999px;--radius-chip:999px;--radius-input:8px}
+html[data-style="literary"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn,.icon-btn,.reorder-btn,#spot-panel-close,.member-pick-btn,.settings-item,.checkbox-chip,.travel-chip,.travel-link,.travel-link-btn,.day-select-item,#trip-list li){border-radius:var(--radius-btn)}
 html[data-style="literary"] :is(.card,#modal-box,#spot-panel-box,.theme-swatch,.spot-item,.expense-item,.day-selector-btn,.palette-editor,.welcome-hero,.trip-dashboard-card,.admin-card){border-width:1px;border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
-html[data-style="literary"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:8px}
+html[data-style="literary"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:var(--radius-input)}
 /* 工業 SpaceX */
 html[data-style="industrial"]:is([data-theme="light"],:not([data-theme])){color-scheme:light;--bg:#f0f0fa;--card-bg:#ffffff;--sidebar:#f0f0fa;--text:#000000;--ink:#000000;--text-muted:#5a5a5f;--border:#000000;--surface-soft:#f0f0fa;--surface-muted:#e6e6f2;--primary:#000000;--primary-pressed:#26262a;--primary-dark:#000000;--primary-text:#000000;--on-primary:#ffffff;--accent:#000000;--link:#000000;--danger:#b91c1c;--pink:#f59e0b;--pastel-peach:#fde8cf;--pastel-rose:#f6d9d9;--pastel-mint:#e3ebcf;--pastel-sky:#dfe6f2;--pastel-lavender:#e6e6f2;--pastel-yellow:#fde8cf;--pastel-ink:#000000;--toast-bg:#1a1a1a;--toast-text:#ffffff;--shadow-sm:5px 5px 0 rgba(0,0,0,.85);--shadow-md:5px 5px 0 rgba(0,0,0,.85);--shadow-lg:5px 5px 0 rgba(0,0,0,.85)}
 html[data-style="industrial"][data-theme="dark"]{color-scheme:dark;--bg:#000000;--card-bg:#0a0a0a;--sidebar:#000000;--text:#ffffff;--ink:#ffffff;--text-muted:#b8b8c0;--border:#ffffff;--surface-soft:#141416;--surface-muted:#1a1a1d;--primary:#ffffff;--primary-pressed:#e6e6f2;--primary-dark:#ffffff;--primary-text:#ffffff;--on-primary:#000000;--accent:#ffffff;--link:#ffffff;--danger:#f08a8a;--pink:#f59e0b;--pastel-peach:#33270f;--pastel-rose:#472626;--pastel-mint:#2c3a1c;--pastel-sky:#1a2433;--pastel-lavender:#232327;--pastel-yellow:#33270f;--pastel-ink:#ece9e2;--toast-bg:#f1f1ef;--toast-text:#1a1a1a;--shadow-sm:5px 5px 0 rgba(255,255,255,.85);--shadow-md:5px 5px 0 rgba(255,255,255,.85);--shadow-lg:5px 5px 0 rgba(255,255,255,.85)}
-html[data-style="industrial"]{--radius-xs:0;--radius-sm:0;--radius-md:0;--radius-lg:0}
-html[data-style="industrial"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn){border-radius:32px}
+html[data-style="industrial"]{--radius-xs:0;--radius-sm:0;--radius-md:0;--radius-lg:0;--radius-btn:32px;--radius-chip:0;--radius-input:0}
+html[data-style="industrial"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn,.icon-btn,.reorder-btn,#spot-panel-close,.member-pick-btn,.settings-item,.checkbox-chip,.travel-chip,.travel-link,.travel-link-btn,.day-select-item,#trip-list li){border-radius:var(--radius-btn)}
 html[data-style="industrial"] :is(.card,#modal-box,#spot-panel-box,.theme-swatch,.spot-item,.expense-item,.day-selector-btn,.palette-editor,.welcome-hero,.trip-dashboard-card,.admin-card){border-width:2.5px;border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
-html[data-style="industrial"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:0}
+html[data-style="industrial"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:var(--radius-input)}
 /* 極簡 Notion（無粉色） */
 html[data-style="minimal"]:is([data-theme="light"],:not([data-theme])){color-scheme:light;--bg:#f6f5f4;--card-bg:#ffffff;--sidebar:#f6f5f4;--text:#37352f;--ink:#1a1a1a;--text-muted:#5d5b54;--border:#e5e3df;--surface-soft:#fafaf9;--surface-muted:#f1efec;--primary:#5645d4;--primary-pressed:#4534b3;--primary-dark:#4534b3;--primary-text:#4534b3;--on-primary:#ffffff;--accent:#5645d4;--link:#0075de;--danger:#b42318;--pink:#5645d4;--pastel-peach:#fadec9;--pastel-rose:#e8deee;--pastel-mint:#dbeddb;--pastel-sky:#d3e5ef;--pastel-lavender:#e8deee;--pastel-yellow:#fdecc8;--pastel-ink:#37352f;--toast-bg:#1a1a1a;--toast-text:#ffffff;--shadow-sm:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05);--shadow-md:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05);--shadow-lg:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05)}
 html[data-style="minimal"][data-theme="dark"]{color-scheme:dark;--bg:#191919;--card-bg:#202020;--sidebar:#191919;--text:#e8e6e3;--ink:#f1f1ef;--text-muted:#a8a29e;--border:#37352f;--surface-soft:#232323;--surface-muted:#262626;--primary:#5645d4;--primary-pressed:#4534b3;--primary-dark:#9b8cf0;--primary-text:#9b8cf0;--on-primary:#ffffff;--accent:#9b8cf0;--link:#6cb2e4;--danger:#ff9d9d;--pink:#9b8cf0;--pastel-peach:#4a3421;--pastel-rose:#372e52;--pastel-mint:#274435;--pastel-sky:#24404f;--pastel-lavender:#372e52;--pastel-yellow:#4a3f1e;--pastel-ink:#ece9e2;--toast-bg:#f1f1ef;--toast-text:#1a1a1a;--shadow-sm:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05);--shadow-md:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05);--shadow-lg:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05)}
-html[data-style="minimal"]{--radius-xs:4px;--radius-sm:6px;--radius-md:12px;--radius-lg:16px}
-html[data-style="minimal"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn){border-radius:8px}
+html[data-style="minimal"]{--radius-xs:4px;--radius-sm:6px;--radius-md:12px;--radius-lg:16px;--radius-btn:8px;--radius-chip:6px;--radius-input:8px}
+html[data-style="minimal"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn,.icon-btn,.reorder-btn,#spot-panel-close,.member-pick-btn,.settings-item,.checkbox-chip,.travel-chip,.travel-link,.travel-link-btn,.day-select-item,#trip-list li){border-radius:var(--radius-btn)}
 html[data-style="minimal"] :is(.card,#modal-box,#spot-panel-box,.theme-swatch,.spot-item,.expense-item,.day-selector-btn,.palette-editor,.welcome-hero,.trip-dashboard-card,.admin-card){border-width:1px;border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
-html[data-style="minimal"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:8px}
+html[data-style="minimal"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:var(--radius-input)}
 /* 復古 Starbucks */
 html[data-style="retro"]:is([data-theme="light"],:not([data-theme])){color-scheme:light;--bg:#f2f0eb;--card-bg:#fffdf8;--sidebar:#f2f0eb;--text:#2e2a24;--ink:#1e2420;--text-muted:#6b6252;--border:#c9bfa8;--surface-soft:#edebe9;--surface-muted:#e6e1d5;--primary:#006241;--primary-pressed:#004d33;--primary-dark:#006241;--primary-text:#006241;--on-primary:#ffffff;--accent:#006241;--link:#006241;--danger:#a83226;--pink:#cba258;--pastel-peach:#f7ecd2;--pastel-rose:#f7ddd2;--pastel-mint:#e2efe7;--pastel-sky:#e6e1d5;--pastel-lavender:#efe9dc;--pastel-yellow:#f7ecd2;--pastel-ink:#2e2a24;--toast-bg:#1a1a1a;--toast-text:#ffffff;--shadow-sm:4px 4px 0 rgba(0,98,65,.30);--shadow-md:4px 4px 0 rgba(0,98,65,.30);--shadow-lg:4px 4px 0 rgba(0,98,65,.30)}
 html[data-style="retro"][data-theme="dark"]{color-scheme:dark;--bg:#1e2420;--card-bg:#28302a;--sidebar:#1e2420;--text:#f2f0eb;--ink:#ffffff;--text-muted:#b8bfae;--border:#4d5a4f;--surface-soft:#313b33;--surface-muted:#2c352e;--primary:#8fd0ae;--primary-pressed:#a8dcbc;--primary-dark:#8fd0ae;--primary-text:#8fd0ae;--on-primary:#1e2420;--accent:#8fd0ae;--link:#8fd0ae;--danger:#f0a08e;--pink:#cba258;--pastel-peach:#3a3524;--pastel-rose:#4d2a20;--pastel-mint:#2c4436;--pastel-sky:#2c352e;--pastel-lavender:#353a2c;--pastel-yellow:#3a3524;--pastel-ink:#ece9e2;--toast-bg:#f1f1ef;--toast-text:#1a1a1a;--shadow-sm:4px 4px 0 rgba(0,0,0,.5);--shadow-md:4px 4px 0 rgba(0,0,0,.5);--shadow-lg:4px 4px 0 rgba(0,0,0,.5)}
-html[data-style="retro"]{--radius-xs:10px;--radius-sm:12px;--radius-md:18px;--radius-lg:20px}
-html[data-style="retro"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn){border-radius:12px}
+html[data-style="retro"]{--radius-xs:10px;--radius-sm:12px;--radius-md:18px;--radius-lg:20px;--radius-btn:12px;--radius-chip:999px;--radius-input:12px}
+html[data-style="retro"] :is(.primary-btn,.secondary-btn,.danger-btn,.small-btn,.tab-btn,.size-option-btn,.menu-home-btn,.admin-primary-btn,.admin-secondary-btn,.icon-btn,.reorder-btn,#spot-panel-close,.member-pick-btn,.settings-item,.checkbox-chip,.travel-chip,.travel-link,.travel-link-btn,.day-select-item,#trip-list li){border-radius:var(--radius-btn)}
 html[data-style="retro"] :is(.card,#modal-box,#spot-panel-box,.theme-swatch,.spot-item,.expense-item,.day-selector-btn,.palette-editor,.welcome-hero,.trip-dashboard-card,.admin-card){border-width:2px;border-radius:var(--radius-md);box-shadow:var(--shadow-sm)}
-html[data-style="retro"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:12px}
+html[data-style="retro"] :where(input:not([type=color]):not([type=checkbox]):not([type=radio]),select,textarea){border-radius:var(--radius-input)}
 
 html[data-style="cute"] body{background:radial-gradient(circle at 12% 0%,rgba(247,143,179,.16),transparent 34rem),radial-gradient(circle at 95% 8%,rgba(195,166,232,.15),transparent 30rem),radial-gradient(circle at 50% 110%,rgba(143,216,194,.13),transparent 34rem),var(--bg)}
 html[data-style="cute"] #app-header{background:color-mix(in srgb,var(--card-bg) 86%,transparent);backdrop-filter:blur(10px)}
-html[data-style="cute"] .icon-btn{border-radius:50%}
+html[data-style="cute"] .icon-btn{border-radius:var(--radius-btn)}
 html[data-style="cute"]:is([data-theme="light"],[data-theme="dark"],:not([data-theme])) .primary-btn{background:linear-gradient(135deg,#d6336c,#c2255c);box-shadow:0 6px 16px rgba(214,51,108,.28)}
 html[data-style="cute"]:is([data-theme="dark"],:not([data-theme])) .primary-btn{background:linear-gradient(135deg,#e7548f,#d6336c)}
 html[data-style="tech"] body{background:linear-gradient(rgba(130,143,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(130,143,255,.045) 1px,transparent 1px),var(--bg);background-size:36px 36px}
@@ -1446,3 +1450,15 @@ html[data-style="industrial"]:not([data-theme]){color-scheme:dark;--bg:#000000;-
 html[data-style="minimal"]:not([data-theme]){color-scheme:dark;--bg:#191919;--card-bg:#202020;--sidebar:#191919;--text:#e8e6e3;--ink:#f1f1ef;--text-muted:#a8a29e;--border:#37352f;--surface-soft:#232323;--surface-muted:#262626;--primary:#5645d4;--primary-pressed:#4534b3;--primary-dark:#9b8cf0;--primary-text:#9b8cf0;--on-primary:#ffffff;--accent:#9b8cf0;--link:#6cb2e4;--danger:#ff9d9d;--pink:#9b8cf0;--pastel-peach:#4a3421;--pastel-rose:#372e52;--pastel-mint:#274435;--pastel-sky:#24404f;--pastel-lavender:#372e52;--pastel-yellow:#4a3f1e;--pastel-ink:#ece9e2;--toast-bg:#f1f1ef;--toast-text:#1a1a1a;--shadow-sm:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05);--shadow-md:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05);--shadow-lg:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05)}
 html[data-style="retro"]:not([data-theme]){color-scheme:dark;--bg:#1e2420;--card-bg:#28302a;--sidebar:#1e2420;--text:#f2f0eb;--ink:#ffffff;--text-muted:#b8bfae;--border:#4d5a4f;--surface-soft:#313b33;--surface-muted:#2c352e;--primary:#8fd0ae;--primary-pressed:#a8dcbc;--primary-dark:#8fd0ae;--primary-text:#8fd0ae;--on-primary:#1e2420;--accent:#8fd0ae;--link:#8fd0ae;--danger:#f0a08e;--pink:#cba258;--pastel-peach:#3a3524;--pastel-rose:#4d2a20;--pastel-mint:#2c4436;--pastel-sky:#2c352e;--pastel-lavender:#353a2c;--pastel-yellow:#3a3524;--pastel-ink:#ece9e2;--toast-bg:#f1f1ef;--toast-text:#1a1a1a;--shadow-sm:4px 4px 0 rgba(0,0,0,.5);--shadow-md:4px 4px 0 rgba(0,0,0,.5);--shadow-lg:4px 4px 0 rgba(0,0,0,.5)}
 }
+
+/* ============================================================
+   圓角統一收尾（2026-12-24）：所有按鈕類元素只吃語意 token
+   --radius-btn／--radius-chip／--radius-input（6 風格各自定義，
+   值依 LifeHub：可愛/文青膠囊、科技 6、工業按鈕 32＋卡片/輸入直角、
+   極簡 8、復古 12）；卡片吃 --radius-md/lg、內層面板吃 --radius-sm。
+   例外（刻意保留）：.sw-* 風格預覽形狀、.theme-swatch-dot 色點圓形、
+   .day-select-num 數字徽章（--radius-xs）、下拉清單列與文字型連結鈕不加圓角。
+   ============================================================ */
+button:not(.place-suggest-item):not(.admin-link-btn):not(.day-selector-btn):not(.trip-dashboard-card):not(.theme-swatch):not(.style-swatch-btn){border-radius:var(--radius-btn)}
+.place-suggest-item,.admin-link-btn{border-radius:0}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea{border-radius:var(--radius-input)}

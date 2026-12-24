@@ -197,7 +197,7 @@ async function renderShareTripModal() {
             <strong class="u-font-size-13px">${escapeHtml(l.label || "（未命名連結）")}</strong>
             <span class="u-font-size-12px u-color-var-text-muted">${escapeHtml(expiry)}・${escapeHtml(usage)}</span>
           </div>
-          <input type="text" readonly value="${escapeHtml(url)}" class="u-width-100 u-margin-top-6px u-font-size-12px u-padding-6px-8px u-border-1px-solid-var-border u-border-radius-6px">
+          <input type="text" readonly value="${escapeHtml(url)}" class="u-width-100 u-margin-top-6px u-font-size-12px u-padding-6px-8px u-border-1px-solid-var-border u-border-radius-var-radius-input">
           <button class="u-margin-top-8px secondary-btn full-width copy-share-invite-btn" data-url="${escapeHtml(url)}">📋 複製邀請連結</button>
         </div>`;
     }).join("") : `<p class="u-font-size-13px u-color-var-text-muted">目前沒有可用的邀請連結，請先建立一組。</p>`}

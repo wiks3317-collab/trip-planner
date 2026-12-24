@@ -5,8 +5,8 @@
 // 例如 escapeHtml／renderBlockView，避免兩邊互相依賴）。
 // ============================================================
 
-import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p51";
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p51";
+import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p52";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p52";
 import {
   collection, doc, getDoc, getDocs, updateDoc, query, orderBy, serverTimestamp, writeBatch, runTransaction, limit, Timestamp,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -131,12 +131,12 @@ function dashboardShellHtml(user) {
         <button id="admin-signout-btn" class="admin-secondary-btn">登出</button>
       </div>
       <div class="u-margin-8px-0 admin-row-actions"><button class="admin-secondary-btn" data-act="audit">📜 稽核紀錄</button><button class="admin-secondary-btn" data-act="backup-all" id="admin-backup-btn">💾 匯出全部行程備份</button></div>
-      ${adminCanEdit ? `<div class="u-border-top-1px-dashed-var-border-dce3dc u-margin-14px-0 u-padding-top-12px"><strong>🧹 舊版 6 碼連結清理</strong><p class="u-margin-4px-0-8px admin-muted">舊版邀請／跨裝置同步代碼不再使用。由於跨裝置同步代碼沒有隸屬特定行程，系統不會列出全部同步資料；請貼上已知的 6 碼代碼後刪除。舊版邀請連結則會在個別行程內直接顯示。</p><div class="admin-row-actions"><input id="legacy-shortlink-code" aria-label="舊版 6 碼代碼" maxlength="6" placeholder="輸入舊版 6 碼代碼" class="u-padding-8px-10px u-border-1px-solid-var-border-dce3dc u-border-radius-8px u-font-inherit u-text-transform-uppercase u-letter-spacing-2px u-width-190px"><button class="admin-secondary-btn" data-act="legacy-shortlink-delete">🗑️ 刪除舊版連結</button></div></div>` : ""}
+      ${adminCanEdit ? `<div class="u-border-top-1px-dashed-var-border-dce3dc u-margin-14px-0 u-padding-top-12px"><strong>🧹 舊版 6 碼連結清理</strong><p class="u-margin-4px-0-8px admin-muted">舊版邀請／跨裝置同步代碼不再使用。由於跨裝置同步代碼沒有隸屬特定行程，系統不會列出全部同步資料；請貼上已知的 6 碼代碼後刪除。舊版邀請連結則會在個別行程內直接顯示。</p><div class="admin-row-actions"><input id="legacy-shortlink-code" aria-label="舊版 6 碼代碼" maxlength="6" placeholder="輸入舊版 6 碼代碼" class="u-padding-8px-10px u-border-1px-solid-var-border-dce3dc u-border-radius-var-radius-input u-font-inherit u-text-transform-uppercase u-letter-spacing-2px u-width-190px"><button class="admin-secondary-btn" data-act="legacy-shortlink-delete">🗑️ 刪除舊版連結</button></div></div>` : ""}
       <p class="admin-muted">
         「檢視內容」會用管理員身份直接顯示天數、景點、許願池留言與記帳明細，不需要先加入該行程。
         「停用」會讓所有成員（含統籌人）都無法再檢視或編輯行程內容，只有管理員能恢復。
       </p>
-      <div class="u-margin-8px-0 admin-row-actions"><input id="admin-search" type="search" aria-label="搜尋行程名稱或 ID" placeholder="搜尋行程名稱或 ID" class="u-flex-1 u-min-width-160px u-padding-8px-10px u-border-1px-solid-var-border-dce3dc u-border-radius-8px u-font-inherit"><select id="admin-filter" aria-label="依狀態篩選行程" class="u-padding-8px u-border-radius-8px u-border-1px-solid-var-border-dce3dc u-font-inherit"><option value="all">全部</option><option value="active">啟用中</option><option value="disabled">已停用</option><option value="deleted">已刪除</option></select></div>
+      <div class="u-margin-8px-0 admin-row-actions"><input id="admin-search" type="search" aria-label="搜尋行程名稱或 ID" placeholder="搜尋行程名稱或 ID" class="u-flex-1 u-min-width-160px u-padding-8px-10px u-border-1px-solid-var-border-dce3dc u-border-radius-var-radius-input u-font-inherit"><select id="admin-filter" aria-label="依狀態篩選行程" class="u-padding-8px u-border-radius-var-radius-input u-border-1px-solid-var-border-dce3dc u-font-inherit"><option value="all">全部</option><option value="active">啟用中</option><option value="disabled">已停用</option><option value="deleted">已刪除</option></select></div>
       <div id="admin-trips-status" class="admin-muted hidden"></div>
       <div class="admin-table-scroll">
         <table class="admin-table" id="admin-trips-table">
@@ -501,9 +501,9 @@ function renderAdminInviteLinksSection(trip, links, requests) {
   if (!links.length) return `<h2 class="admin-section-title">🔗 邀請連結</h2>
     ${purgeHtml}
     ${adminCanEdit ? `<div class="u-margin-8px-0-12px admin-row-actions">
-      <input id="admin-new-invite-label" aria-label="邀請連結用途（選填）" placeholder="連結用途（選填）" class="u-flex-1 u-min-width-150px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px u-font-inherit">
-      <input id="admin-new-invite-expiry" type="datetime-local" value="${defaultExpiryValue}" aria-label="邀請連結到期時間（預設 7 天後，清空=永久）" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
-      <input id="admin-new-invite-maxuses" type="number" value="${defaults.maxUses}" aria-label="邀請連結使用次數上限（預設 5 次，清空=無限）" min="1" max="10000" placeholder="次數上限（預設 5）" class="u-width-170px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px">
+      <input id="admin-new-invite-label" aria-label="邀請連結用途（選填）" placeholder="連結用途（選填）" class="u-flex-1 u-min-width-150px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-var-radius-input u-font-inherit">
+      <input id="admin-new-invite-expiry" type="datetime-local" value="${defaultExpiryValue}" aria-label="邀請連結到期時間（預設 7 天後，清空=永久）" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-var-radius-input">
+      <input id="admin-new-invite-maxuses" type="number" value="${defaults.maxUses}" aria-label="邀請連結使用次數上限（預設 5 次，清空=無限）" min="1" max="10000" placeholder="次數上限（預設 5）" class="u-width-170px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-var-radius-input">
       <button class="admin-primary-btn" data-act="invite-create">＋ 建立邀請連結</button>
     </div>` : ""}
     <p class="admin-muted">目前沒有邀請連結。</p>`;
@@ -511,9 +511,9 @@ function renderAdminInviteLinksSection(trip, links, requests) {
     <p class="admin-muted">邀請代碼一律由系統隨機產生 12 碼，介面不提供手動編輯代碼。具編輯權限者可建立、調整到期時間／次數上限或永久刪除；所有建立與修改操作均寫入稽核紀錄。6 碼連結會標示為舊版，建議逐一清除。</p>
     ${purgeHtml}
     ${adminCanEdit ? `<div class="u-margin-8px-0-12px admin-row-actions">
-      <input id="admin-new-invite-label" aria-label="邀請連結用途（選填）" placeholder="連結用途（選填）" class="u-flex-1 u-min-width-150px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px u-font-inherit">
-      <input id="admin-new-invite-expiry" type="datetime-local" value="${defaultExpiryValue}" aria-label="邀請連結到期時間（預設 7 天後，清空=永久）" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-8px">
-      <input id="admin-new-invite-maxuses" type="number" value="${defaults.maxUses}" aria-label="邀請連結使用次數上限（預設 5 次，清空=無限）" min="1" max="10000" placeholder="次數上限（預設 5）" class="u-width-170px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-8px">
+      <input id="admin-new-invite-label" aria-label="邀請連結用途（選填）" placeholder="連結用途（選填）" class="u-flex-1 u-min-width-150px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-var-radius-input u-font-inherit">
+      <input id="admin-new-invite-expiry" type="datetime-local" value="${defaultExpiryValue}" aria-label="邀請連結到期時間（預設 7 天後，清空=永久）" class="u-padding-8px u-border-1px-solid-var-border u-border-radius-var-radius-input">
+      <input id="admin-new-invite-maxuses" type="number" value="${defaults.maxUses}" aria-label="邀請連結使用次數上限（預設 5 次，清空=無限）" min="1" max="10000" placeholder="次數上限（預設 5）" class="u-width-170px u-padding-8px-10px u-border-1px-solid-var-border u-border-radius-var-radius-input">
       <button class="admin-primary-btn" data-act="invite-create">＋ 建立邀請連結</button>
     </div>` : ""}
     <div class="admin-table-scroll"><table class="admin-table">
@@ -568,7 +568,7 @@ function wishesHtml(wishes, dayId, spotId) {
     <div class="admin-wish">
       <div class="admin-wish-meta">${escapeHtml(w.authorName || "匿名旅伴")}　${fmtDate(w.createdAt)}</div>
       ${w.text ? `<div>${escapeHtml(w.text)}</div>` : ""}
-      ${safeMediaUrl(w.imageUrl) ? `<img src="${escapeHtml(safeMediaUrl(w.imageUrl))}" loading="lazy" referrerpolicy="no-referrer" class="u-max-width-160px u-border-radius-6px u-margin-top-4px">` : ""}
+      ${safeMediaUrl(w.imageUrl) ? `<img src="${escapeHtml(safeMediaUrl(w.imageUrl))}" loading="lazy" referrerpolicy="no-referrer" class="u-max-width-160px u-border-radius-var-radius-sm u-margin-top-4px">` : ""}
       ${adminCanEdit ? btn("wish-del", "刪除留言", { day: dayId, spot: spotId, wish: w.id }, true) : ""}
     </div>
   `).join("");
@@ -1015,17 +1015,17 @@ function renderMemberEditor() {
       ${members.map((m, i) => `
         <div class="admin-day-block">
           <div class="u-align-items-center u-margin-bottom-8px admin-row-actions">
-            <input data-act="mem-name" aria-label="成員姓名／暱稱" data-idx="${i}" value="${escapeHtml(m.name || "")}" placeholder="成員姓名／暱稱" class="u-flex-1 u-min-width-180px u-padding-8px-10px u-border-1px-solid-var-border-dce3dc u-border-radius-8px u-font-inherit">
+            <input data-act="mem-name" aria-label="成員姓名／暱稱" data-idx="${i}" value="${escapeHtml(m.name || "")}" placeholder="成員姓名／暱稱" class="u-flex-1 u-min-width-180px u-padding-8px-10px u-border-1px-solid-var-border-dce3dc u-border-radius-var-radius-input u-font-inherit">
             ${members.length > 1 ? btn("mem-del", "移除成員", { idx: i }, true) : ""}
           </div>
           <label class="admin-muted">權限
-            <select data-act="mem-perm" aria-label="成員權限" data-idx="${i}" class="u-padding-6px u-border-radius-8px u-border-1px-solid-var-border-dce3dc u-font-inherit">
+            <select data-act="mem-perm" aria-label="成員權限" data-idx="${i}" class="u-padding-6px u-border-radius-var-radius-input u-border-1px-solid-var-border-dce3dc u-font-inherit">
               ${["owner", "editor", "viewer"].map((p) => `<option value="${p}" ${m.permission === p ? "selected" : ""}>${permissionLabel(p)}</option>`).join("")}
             </select>
           </label>
           ${m.uids.length ? m.uids.map((u, j) => `<div class="u-margin-6px-0 admin-uid-box">${escapeHtml(u)}　${btn("mem-uid-del", "移除", { idx: i, pos: j }, true)}</div>`).join("") : `<p class="admin-muted">尚未綁定任何 UID</p>`}
           <div class="admin-row-actions">
-            <input id="mem-uid-input-${i}" aria-label="要新增的 UID" placeholder="貼上要新增的 UID" class="u-flex-1 u-min-width-200px u-padding-8px-10px u-border-1px-solid-var-border-dce3dc u-border-radius-8px u-font-inherit">
+            <input id="mem-uid-input-${i}" aria-label="要新增的 UID" placeholder="貼上要新增的 UID" class="u-flex-1 u-min-width-200px u-padding-8px-10px u-border-1px-solid-var-border-dce3dc u-border-radius-var-radius-input u-font-inherit">
             <button class="admin-secondary-btn" data-act="mem-uid-add" data-idx="${i}">新增 UID</button>
           </div>
         </div>
