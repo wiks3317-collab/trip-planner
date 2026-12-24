@@ -28,7 +28,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p52"; // 設定值集中在 firebase-options.js
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p53"; // 設定值集中在 firebase-options.js
 
 // 用不同的 app 名稱（"admin"）初始化，避免萬一同一個瀏覽器分頁裡
 // 同時載入到一般頁面邏輯時互相干擾（正常情況下 admin.html 與

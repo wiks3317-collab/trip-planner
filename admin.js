@@ -5,8 +5,9 @@
 // 例如 escapeHtml／renderBlockView，避免兩邊互相依賴）。
 // ============================================================
 
-import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p52";
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p52";
+import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p53";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p53";
+import { resolveWishAuthorName } from "./member-name.js?v=21p53";
 import {
   collection, doc, getDoc, getDocs, updateDoc, query, orderBy, serverTimestamp, writeBatch, runTransaction, limit, Timestamp,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -566,7 +567,7 @@ function wishesHtml(wishes, dayId, spotId) {
   if (!wishes.length) return `<p class="admin-muted">沒有許願池留言。</p>`;
   return wishes.map((w) => `
     <div class="admin-wish">
-      <div class="admin-wish-meta">${escapeHtml(w.authorName || "匿名旅伴")}　${fmtDate(w.createdAt)}</div>
+      <div class="admin-wish-meta">${escapeHtml(resolveWishAuthorName(w, detailCtx?.trip?.members))}　${fmtDate(w.createdAt)}</div>
       ${w.text ? `<div>${escapeHtml(w.text)}</div>` : ""}
       ${safeMediaUrl(w.imageUrl) ? `<img src="${escapeHtml(safeMediaUrl(w.imageUrl))}" loading="lazy" referrerpolicy="no-referrer" class="u-max-width-160px u-border-radius-var-radius-sm u-margin-top-4px">` : ""}
       ${adminCanEdit ? btn("wish-del", "刪除留言", { day: dayId, spot: spotId, wish: w.id }, true) : ""}

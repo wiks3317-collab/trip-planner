@@ -1,0 +1,32 @@
+// 成員名稱解析：資料裡存的是建立當下的名稱快照（例如許願池留言的 authorName），
+// 顯示時以成員 id／UID 對照目前成員清單的最新名稱，改名後舊資料不用逐筆改寫。
+// 成員已離開行程時才退回快照名稱。
+
+export function memberUidsOf(member) {
+  let raw = member?.uids;
+  // 相容 Firebase Console 可能誤存成 JSON 字串的情況（與 app.js memberUids 相同處理）
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      raw = Array.isArray(parsed) ? parsed : [raw];
+    } catch {
+      raw = raw.trim() ? [raw] : [];
+    }
+  }
+  const values = Array.isArray(raw) ? [...raw] : [];
+  if (member?.uid && !values.includes(member.uid)) values.unshift(member.uid);
+  return [...new Set(values.filter((uid) => typeof uid === "string" && uid.trim()))];
+}
+
+// 許願池留言作者顯示名稱：先以 authorId 找成員，找不到再以 authorUid 對照綁定 UID，
+// 都找不到（成員已移除／匿名）才用建立當下的 authorName 快照。
+export function resolveWishAuthorName(wish, members) {
+  const list = Array.isArray(members) ? members : [];
+  const byId = wish?.authorId ? list.find((m) => m.id === wish.authorId) : null;
+  if (byId?.name) return byId.name;
+  const byUid = wish?.authorUid
+    ? list.find((m) => memberUidsOf(m).includes(wish.authorUid))
+    : null;
+  if (byUid?.name) return byUid.name;
+  return wish?.authorName || "匿名旅伴";
+}

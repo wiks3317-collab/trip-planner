@@ -1,8 +1,9 @@
 // 天數/景點 UI：確認框、時間欄位、天數與景點 modal、內容區塊編輯、景點頁、願望編輯。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p52";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p52";
-import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p52";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p53";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p53";
+import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p53";
+import { resolveWishAuthorName } from "./member-name.js?v=21p53";
 
 export function createSpotUi({ state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary, isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref, spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks, deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish, loadMoreWishes }) {
 function openConfirm(message, onConfirm) {
@@ -386,7 +387,7 @@ function renderSpotPage() {
       const mapHref = resolveMapHref(w.mapUrl, w.mapAddress, null);
       return `
       <div class="wish-item" data-wishid="${escapeHtml(w.id)}">
-        <div class="wish-author">${escapeHtml(w.authorName)}</div>
+        <div class="wish-author">${escapeHtml(resolveWishAuthorName(w, state.trip?.members))}</div>
         ${w.text ? `<div class="wish-text">${escapeHtml(w.text)}</div>` : ""}
         ${safeMediaUrl(w.imageUrl) ? `<div class="wish-image"><img src="${escapeHtml(safeMediaUrl(w.imageUrl))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : ""}
         ${mapHref ? `<div class="wish-image"><a href="${escapeHtml(mapHref)}" target="_blank" rel="noopener" class="u-color-var-accent u-font-size-13px u-text-decoration-none">📍 在 Google 地圖上查看</a></div>` : ""}
