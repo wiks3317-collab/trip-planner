@@ -28,5 +28,13 @@ export function resolveWishAuthorName(wish, members) {
     ? list.find((m) => memberUidsOf(m).includes(wish.authorUid))
     : null;
   if (byUid?.name) return byUid.name;
+  // 最後備援：留言的 authorId/authorUid 對不到目前任何成員時（例如成員被移除後
+  // 用新帳號重新加入、id 與 UID 都換了），用改名時記錄的舊名 previousNames 對照快照。
+  const snapshot = typeof wish?.authorName === "string" ? wish.authorName.trim() : "";
+  if (snapshot) {
+    const byPrevious = list.find((m) => Array.isArray(m.previousNames)
+      && m.previousNames.some((n) => typeof n === "string" && n.trim() === snapshot));
+    if (byPrevious?.name) return byPrevious.name;
+  }
   return wish?.authorName || "匿名旅伴";
 }

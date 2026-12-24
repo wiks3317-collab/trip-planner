@@ -3,29 +3,29 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p53";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p53";
-import { fetchExchangeRate } from "./currency.js?v=21p53";
-import { createExpenseStore } from "./expense-store.js?v=21p53";
-import { createItineraryStore } from "./itinerary-store.js?v=21p53";
-import { createWishStore } from "./wish-store.js?v=21p53";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p53";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p53";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p54";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p54";
+import { fetchExchangeRate } from "./currency.js?v=21p54";
+import { createExpenseStore } from "./expense-store.js?v=21p54";
+import { createItineraryStore } from "./itinerary-store.js?v=21p54";
+import { createWishStore } from "./wish-store.js?v=21p54";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p54";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p54";
 import {
   THEME_PRESETS, STYLE_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p53";
-import { createSyncOffline } from "./sync-offline.js?v=21p53";
-import { createTravelUi } from "./travel-ui.js?v=21p53";
-import { createSpotUi } from "./spot-ui.js?v=21p53";
-import { createExpensesUi } from "./expenses-ui.js?v=21p53";
-import { endpointFor } from "./travel.js?v=21p53";
-import { createSettingsUi } from "./settings-ui.js?v=21p53";
-import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p53";
-import { createAuthUi } from "./auth-ui.js?v=21p53";
-import { createTripHomeUi } from "./trip-home-ui.js?v=21p53";
-import { createMembersUi } from "./members-ui.js?v=21p53";
+} from "./appearance.js?v=21p54";
+import { createSyncOffline } from "./sync-offline.js?v=21p54";
+import { createTravelUi } from "./travel-ui.js?v=21p54";
+import { createSpotUi } from "./spot-ui.js?v=21p54";
+import { createExpensesUi } from "./expenses-ui.js?v=21p54";
+import { endpointFor } from "./travel.js?v=21p54";
+import { createSettingsUi } from "./settings-ui.js?v=21p54";
+import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p54";
+import { createAuthUi } from "./auth-ui.js?v=21p54";
+import { createTripHomeUi } from "./trip-home-ui.js?v=21p54";
+import { createMembersUi } from "./members-ui.js?v=21p54";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -769,6 +769,19 @@ async function updateTripMembers(members, baseMembers = []) {
           local.permission = server.permission;
         }
       }
+      // 改名時把舊名記進 previousNames，讓 authorId/authorUid 對不到目前成員的
+      // 舊許願池留言也能以舊名快照對照到這位成員、顯示新名。
+      const previousNames = new Set([
+        ...(Array.isArray(server?.previousNames) ? server.previousNames : []),
+        ...(Array.isArray(local.previousNames) ? local.previousNames : []),
+        ...(Array.isArray(base?.previousNames) ? base.previousNames : []),
+      ].filter((n) => typeof n === "string" && n.trim()));
+      if (base?.name && base.name.trim() && base.name.trim() !== local.name.trim()) {
+        previousNames.add(base.name.trim());
+      }
+      previousNames.delete(local.name.trim());
+      if (previousNames.size) local.previousNames = [...previousNames].slice(-10);
+      else delete local.previousNames;
       local.uid = local.uids[0] || null;
       return local;
     });

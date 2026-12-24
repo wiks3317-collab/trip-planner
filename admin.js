@@ -5,9 +5,9 @@
 // 例如 escapeHtml／renderBlockView，避免兩邊互相依賴）。
 // ============================================================
 
-import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p53";
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p53";
-import { resolveWishAuthorName } from "./member-name.js?v=21p53";
+import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p54";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p54";
+import { resolveWishAuthorName } from "./member-name.js?v=21p54";
 import {
   collection, doc, getDoc, getDocs, updateDoc, query, orderBy, serverTimestamp, writeBatch, runTransaction, limit, Timestamp,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -1090,14 +1090,25 @@ async function onMemberAction(d) {
     const changes = members.map((m) => {
       const o = orig.find((x) => x.id === m.id) || {};
       const ou = memberUidList(o);
-      return { name: m.name || "", memberId: m.id, from: o.permission || null, to: m.permission, added: m.uids.filter((u) => !ou.includes(u)), removed: ou.filter((u) => !m.uids.includes(u)) };
-    }).filter((c) => c.from !== c.to || c.added.length || c.removed.length);
+      return { name: m.name || "", memberId: m.id, nameFrom: o.name || "", nameTo: m.name || "", from: o.permission || null, to: m.permission, added: m.uids.filter((u) => !ou.includes(u)), removed: ou.filter((u) => !m.uids.includes(u)) };
+    }).filter((c) => c.from !== c.to || c.added.length || c.removed.length || c.nameFrom !== c.nameTo);
     if (!changes.length) return window.alert("沒有任何變更");
 
     const ownerChanged = ownerUid !== trip.ownerUid;
     if (!window.confirm(`即將套用 ${changes.length} 位成員的變更${ownerChanged ? "，並且更換統籌人" : ""}。確定嗎？`)) return;
 
-    const newMembers = members.map((m) => ({ ...m, uids: [...m.uids], uid: m.uids[0] || null }));
+    const newMembers = members.map((m) => {
+      const out = { ...m, uids: [...m.uids], uid: m.uids[0] || null };
+      // 改名時記錄舊名，讓對不到 authorId/authorUid 的舊許願池留言也能顯示新名。
+      const o = orig.find((x) => x.id === m.id);
+      const previousNames = new Set((Array.isArray(m.previousNames) ? m.previousNames : [])
+        .filter((n) => typeof n === "string" && n.trim()));
+      if (o?.name && o.name.trim() && o.name.trim() !== m.name.trim()) previousNames.add(o.name.trim());
+      previousNames.delete(m.name.trim());
+      if (previousNames.size) out.previousNames = [...previousNames].slice(-10);
+      else delete out.previousNames;
+      return out;
+    });
     const tripRef = doc(db, "trips", tripId);
     const auditRef = doc(collection(db, "adminAuditLogs"));
     try {
