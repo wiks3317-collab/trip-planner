@@ -5,6 +5,7 @@ export function createSettingsUi(deps) {
     LS_CUSTOM_PALETTE,
     PALETTE_FIELDS,
     SIZE_PRESETS,
+    STYLE_PRESETS,
     THEME_PRESETS,
     applyAppearance,
     canViewContent,
@@ -96,6 +97,18 @@ function renderAppearanceModal() {
     <p class="u-font-size-13px u-color-var-text-muted u-margin-top-0">這些設定只會套用在這台裝置／瀏覽器上，不會影響同行人看到的樣子。</p>
 
     <div class="form-row">
+      <label>風格</label>
+      <div class="style-swatch-grid" id="style-swatch-grid" role="group" aria-label="風格選擇">
+        ${STYLE_PRESETS.map((s) => `
+          <button type="button" class="style-swatch-btn ${current.styleId === s.id ? "active" : ""}" data-style-option="${escapeHtml(s.id)}" aria-pressed="${current.styleId === s.id}">
+            <span class="style-swatch sw-${escapeHtml(s.id)}" aria-hidden="true">${escapeHtml(s.icon)}</span>
+            <span>${escapeHtml(s.name)}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="form-row">
       <label>色彩主題</label>
       <div class="theme-swatch-grid" id="theme-swatch-grid">
         ${THEME_PRESETS.map((t) => `
@@ -146,6 +159,15 @@ function renderAppearanceModal() {
   const paletteAtOpen = loadCustomPalette();
   const syncPickers = (p) => editor.querySelectorAll('input[type="color"]').forEach((i) => { i.value = p[i.dataset.key]; });
 
+  document.querySelectorAll("#style-swatch-grid .style-swatch-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyAndSave({ styleId: btn.dataset.styleOption });
+      document.querySelectorAll("#style-swatch-grid .style-swatch-btn").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+    });
+  });
   document.querySelectorAll(".theme-swatch-dot[data-c1]").forEach((dot) => {
     if (dot.dataset.c1) dot.style.background = `linear-gradient(135deg,${dot.dataset.c1} 50%,${dot.dataset.c2} 50%)`;
   });
@@ -191,8 +213,8 @@ function renderAppearanceModal() {
     });
   });
   document.getElementById("appearance-reset-btn").addEventListener("click", () => {
-    saveAppearance({ themeId: "auto", sizeId: "md" });
-    applyAppearance({ themeId: "auto", sizeId: "md" });
+    saveAppearance({ themeId: "auto", sizeId: "md", styleId: "minimal" });
+    applyAppearance({ themeId: "auto", sizeId: "md", styleId: "minimal" });
     closeModal();
     renderAppearanceModal();
   });

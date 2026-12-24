@@ -1,9 +1,25 @@
 // 外觀設定：主題預設、自訂色票、字體大小、行程背景圖。
 // 自 app.js 拆出（原 510–625 行），行為不變。
-import { cssImageUrl } from "./html-utils.js?v=21p50";
+import { cssImageUrl } from "./html-utils.js?v=21p51";
 
 export const LS_APPEARANCE = "tp_appearance";
 export const LS_CUSTOM_PALETTE = "tp_custom_palette";
+
+// 6 風格（html[data-style]，token 移植自 LifeHub app.css 風格區塊，寫在 style.css 檔尾）。
+// 預設 minimal＝原本的 Notion 外觀，舊使用者無感；風格與下方色彩主題並存：
+// light/dark/跟隨系統吃風格色票，sepia/forest/ocean/dracula/custom 只換形狀。
+export const STYLE_PRESETS = [
+  { id: "cute", name: "可愛風", icon: "🎀" },
+  { id: "tech", name: "科技風", icon: "🛰️" },
+  { id: "literary", name: "文青風", icon: "🌿" },
+  { id: "industrial", name: "工業風", icon: "🏭" },
+  { id: "minimal", name: "極簡風", icon: "🗒️" },
+  { id: "retro", name: "復古風", icon: "📻" },
+];
+export const DEFAULT_STYLE_ID = "minimal";
+export function normalizeStyleId(id) {
+  return STYLE_PRESETS.some((s) => s.id === id) ? id : DEFAULT_STYLE_ID;
+}
 
 // 色彩主題：預設淺／深色為 Notion 風格（實際色票寫在 style.css，這裡只放 id、名稱與預覽圓點用的兩個色）
 export const THEME_PRESETS = [
@@ -45,13 +61,13 @@ export function loadAppearance() {
     const saved = JSON.parse(localStorage.getItem(LS_APPEARANCE) || "{}");
     // 舊版（v21p11 以前）的主題 id 是另一套（海洋藍、薄暮紫…），沒有 v:2 標記就一律回到「跟隨系統」
     const themeOk = saved.v === 2 && THEME_PRESETS.some((t) => t.id === saved.themeId);
-    return { v: 2, themeId: themeOk ? saved.themeId : "auto", sizeId: saved.sizeId || "md" };
+    return { v: 2, themeId: themeOk ? saved.themeId : "auto", sizeId: saved.sizeId || "md", styleId: normalizeStyleId(saved.styleId) };
   } catch {
-    return { v: 2, themeId: "auto", sizeId: "md" };
+    return { v: 2, themeId: "auto", sizeId: "md", styleId: DEFAULT_STYLE_ID };
   }
 }
 export function saveAppearance(settings) {
-  localStorage.setItem(LS_APPEARANCE, JSON.stringify({ v: 2, themeId: settings.themeId, sizeId: settings.sizeId }));
+  localStorage.setItem(LS_APPEARANCE, JSON.stringify({ v: 2, themeId: settings.themeId, sizeId: settings.sizeId, styleId: normalizeStyleId(settings.styleId) }));
 }
 export function loadCustomPalette() {
   try {
@@ -80,6 +96,7 @@ export function applyAppearance(settings) {
   // 先清掉上一次「自訂」寫進去的變數，再依主題重新套用
   PALETTE_FIELDS.forEach((f) => root.removeProperty(f.cssVar));
   root.removeProperty("color-scheme");
+  html.dataset.style = normalizeStyleId(settings.styleId);
   if (settings.themeId === "auto") {
     delete html.dataset.theme;
   } else {

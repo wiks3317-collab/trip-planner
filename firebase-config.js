@@ -27,7 +27,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p50"; // 設定值集中在 firebase-options.js
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=21p51"; // 設定值集中在 firebase-options.js
 
 const app = initializeApp(firebaseConfig);
 

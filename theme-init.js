@@ -1,10 +1,12 @@
 // v21p30：在畫面繪製前先套用外觀設定，避免深色主題載入時先閃一下白底。
-// （CSP 不允許內嵌 script，所以獨立成檔；邏輯需與 app.js 的 applyAppearance 保持一致）
+// （CSP 不允許內嵌 script，所以獨立成檔；邏輯需與 appearance.js 的 applyAppearance 保持一致，含 data-style 風格）
 (function () {
   try {
     var s = JSON.parse(localStorage.getItem("tp_appearance") || "{}");
     var ok = ["light", "dark", "sepia", "forest", "ocean", "dracula", "custom"];
+    var styles = ["cute", "tech", "literary", "industrial", "minimal", "retro"];
     var html = document.documentElement;
+    html.setAttribute("data-style", styles.indexOf(s.styleId) !== -1 ? s.styleId : "minimal");
     if (s.v === 2 && ok.indexOf(s.themeId) !== -1) html.setAttribute("data-theme", s.themeId);
     if (s.v === 2 && s.themeId === "custom") {
       var p = JSON.parse(localStorage.getItem("tp_custom_palette") || "null");

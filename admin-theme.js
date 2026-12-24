@@ -16,6 +16,10 @@
   ];
   var DEFAULT_PALETTE = { bg: "#f6f5f4", card: "#ffffff", surface: "#fafaf9", text: "#37352f", muted: "#5d5b54",
     border: "#e5e3df", primary: "#5645d4", onPrimary: "#ffffff", accent: "#0075de" };
+  var STYLES = [
+    ["cute", "可愛風", "🎀"], ["tech", "科技風", "🛰️"], ["literary", "文青風", "🌿"],
+    ["industrial", "工業風", "🏭"], ["minimal", "極簡風", "🗒️"], ["retro", "復古風", "📻"]
+  ];
   var LS_A = "tp_appearance", LS_P = "tp_custom_palette";
   var html = document.documentElement;
 
@@ -23,8 +27,9 @@
     try {
       var s = JSON.parse(localStorage.getItem(LS_A) || "{}");
       var ok = s.v === 2 && THEMES.some(function (t) { return t[0] === s.themeId; });
-      return { v: 2, themeId: ok ? s.themeId : "auto", sizeId: s.sizeId || "md" };
-    } catch (e) { return { v: 2, themeId: "auto", sizeId: "md" }; }
+      var styleOk = STYLES.some(function (t) { return t[0] === s.styleId; });
+      return { v: 2, themeId: ok ? s.themeId : "auto", sizeId: s.sizeId || "md", styleId: styleOk ? s.styleId : "minimal" };
+    } catch (e) { return { v: 2, themeId: "auto", sizeId: "md", styleId: "minimal" }; }
   }
   function saveSettings(s) { try { localStorage.setItem(LS_A, JSON.stringify(s)); } catch (e) {} }
   function loadPalette() {
@@ -44,6 +49,7 @@
   function apply(s) {
     FIELDS.forEach(function (f) { html.style.removeProperty(f[1]); });
     html.style.removeProperty("color-scheme");
+    html.setAttribute("data-style", STYLES.some(function (t) { return t[0] === s.styleId; }) ? s.styleId : "minimal");
     if (s.themeId === "auto") html.removeAttribute("data-theme"); else html.setAttribute("data-theme", s.themeId);
     if (s.themeId === "custom") {
       var p = loadPalette();
@@ -82,7 +88,13 @@
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", "外觀設定");
     panel.innerHTML =
-      '<div class="admin-theme-title">色彩主題</div>' +
+      '<div class="admin-theme-title">風格</div>' +
+      '<div class="style-swatch-grid" id="admin-style-grid">' +
+      STYLES.map(function (t) {
+        return '<button type="button" class="style-swatch-btn" data-style-option="' + t[0] + '"><span class="style-swatch sw-' + t[0] + '" aria-hidden="true">' + t[2] + "</span><span>" + t[1] + "</span></button>";
+      }).join("") +
+      "</div>" +
+      '<div class="admin-theme-title u-margin-top-12px">色彩主題</div>' +
       '<div class="theme-swatch-grid" id="admin-theme-grid">' +
       THEMES.map(function (t) {
         var dotCls = t[0] === "custom" ? " theme-swatch-dot-custom" : "";
@@ -108,11 +120,16 @@
     function syncPickers(p) { editor.querySelectorAll('input[type="color"]').forEach(function (i) { i.value = p[i.dataset.key]; }); }
     function refresh() {
       var cur = loadSettings();
-      panel.querySelectorAll(".theme-swatch").forEach(function (b) { b.classList.toggle("active", b.dataset.theme === cur.themeId); b.setAttribute("aria-pressed", String(b.dataset.theme === cur.themeId)); });
+      panel.querySelectorAll(".style-swatch-btn").forEach(function (b) {
+      b.addEventListener("click", function () { setStyle(b.dataset.styleOption); });
+    });
+    panel.querySelectorAll(".theme-swatch").forEach(function (b) { b.classList.toggle("active", b.dataset.theme === cur.themeId); b.setAttribute("aria-pressed", String(b.dataset.theme === cur.themeId)); });
+      panel.querySelectorAll(".style-swatch-btn").forEach(function (b) { b.classList.toggle("active", b.dataset.styleOption === cur.styleId); b.setAttribute("aria-pressed", String(b.dataset.styleOption === cur.styleId)); });
       editor.classList.toggle("hidden", cur.themeId !== "custom");
       syncPickers(loadPalette());
     }
     function setTheme(id) { var s = loadSettings(); s.themeId = id; saveSettings(s); apply(s); refresh(); }
+    function setStyle(id) { var s = loadSettings(); s.styleId = id; saveSettings(s); apply(s); refresh(); }
 
     btn.addEventListener("click", function () {
       var willOpen = panel.classList.contains("hidden");

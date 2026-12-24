@@ -3,29 +3,29 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p50";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p50";
-import { fetchExchangeRate } from "./currency.js?v=21p50";
-import { createExpenseStore } from "./expense-store.js?v=21p50";
-import { createItineraryStore } from "./itinerary-store.js?v=21p50";
-import { createWishStore } from "./wish-store.js?v=21p50";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p50";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p50";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p51";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p51";
+import { fetchExchangeRate } from "./currency.js?v=21p51";
+import { createExpenseStore } from "./expense-store.js?v=21p51";
+import { createItineraryStore } from "./itinerary-store.js?v=21p51";
+import { createWishStore } from "./wish-store.js?v=21p51";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p51";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p51";
 import {
-  THEME_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
+  THEME_PRESETS, STYLE_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p50";
-import { createSyncOffline } from "./sync-offline.js?v=21p50";
-import { createTravelUi } from "./travel-ui.js?v=21p50";
-import { createSpotUi } from "./spot-ui.js?v=21p50";
-import { createExpensesUi } from "./expenses-ui.js?v=21p50";
-import { endpointFor } from "./travel.js?v=21p50";
-import { createSettingsUi } from "./settings-ui.js?v=21p50";
-import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p50";
-import { createAuthUi } from "./auth-ui.js?v=21p50";
-import { createTripHomeUi } from "./trip-home-ui.js?v=21p50";
-import { createMembersUi } from "./members-ui.js?v=21p50";
+} from "./appearance.js?v=21p51";
+import { createSyncOffline } from "./sync-offline.js?v=21p51";
+import { createTravelUi } from "./travel-ui.js?v=21p51";
+import { createSpotUi } from "./spot-ui.js?v=21p51";
+import { createExpensesUi } from "./expenses-ui.js?v=21p51";
+import { endpointFor } from "./travel.js?v=21p51";
+import { createSettingsUi } from "./settings-ui.js?v=21p51";
+import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p51";
+import { createAuthUi } from "./auth-ui.js?v=21p51";
+import { createTripHomeUi } from "./trip-home-ui.js?v=21p51";
+import { createMembersUi } from "./members-ui.js?v=21p51";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -315,7 +315,7 @@ const {
   updateTripBackground, updateTripCurrencies,
 });
 const { closeMenu, renderTripMenu } = createSettingsUi({
-  DEFAULT_CUSTOM_PALETTE, LS_CUSTOM_PALETTE, PALETTE_FIELDS, SIZE_PRESETS, THEME_PRESETS, applyAppearance, canViewContent, clearLocalOfflineData, closeModal, downloadTripForOffline, escapeHtml, getMyTrips, getOfflineDownloads, hideMyTrip, isOffline, isOwner, loadAppearance, loadCustomPalette, navigate, openConfirm, openModal, removeMyTrip, renderBackgroundSettingsModal, renderCurrencySettingsModal, renderManageMembersModal: (...a) => renderManageMembersModal(...a), renderNewTripModal: (...a) => renderNewTripModal(...a), renderShareTripModal: (...a) => renderShareTripModal(...a), saveAppearance, saveCustomPalette, setManualOffline, state, sync, syncNow, toast, updateSyncBadge, withTimeout,
+  DEFAULT_CUSTOM_PALETTE, LS_CUSTOM_PALETTE, PALETTE_FIELDS, SIZE_PRESETS, STYLE_PRESETS, THEME_PRESETS, applyAppearance, canViewContent, clearLocalOfflineData, closeModal, downloadTripForOffline, escapeHtml, getMyTrips, getOfflineDownloads, hideMyTrip, isOffline, isOwner, loadAppearance, loadCustomPalette, navigate, openConfirm, openModal, removeMyTrip, renderBackgroundSettingsModal, renderCurrencySettingsModal, renderManageMembersModal: (...a) => renderManageMembersModal(...a), renderNewTripModal: (...a) => renderNewTripModal(...a), renderShareTripModal: (...a) => renderShareTripModal(...a), saveAppearance, saveCustomPalette, setManualOffline, state, sync, syncNow, toast, updateSyncBadge, withTimeout,
 });
 const { createTripInviteLink, deleteInviteLink, inviteLinkStatus, inviteLinkStatusLabel, inviteUrlOf, isInviteLinkValid, loadInviteLinks, parseDatetimeLocal, renderShareTripModal, setInviteLinkExpiry, setInviteLinkMaxUses, toDatetimeLocalValue } = createShareUi({
   STRICT_TIMEOUT_MS, Timestamp, closeModal, collection, copyText: (...a) => copyText(...a), currentUid, db, doc, escapeHtml, genShortCode: (...a) => genShortCode(...a), getDocs, isOffline, isOwner, offlineError, openModal, orderBy, query, rawWriteBatch, renderManageMembersModal: (...a) => renderManageMembersModal(...a), serverTimestamp, shortlinkErrorMessage: (...a) => shortlinkErrorMessage(...a), state, toast, withTimeout,
