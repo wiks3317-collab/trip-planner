@@ -365,6 +365,22 @@ service cloud.firestore {
           && request.resource.data.deleted is bool
           && (!('deletedReason' in request.resource.data) || request.resource.data.deletedReason is string)
         )
+        // Gmail 預先指派認領：統籌人已把登入 email 指派給某成員欄位
+        // （emailInvites/{email}），本人登入後可把自己的 UID 加入 access，
+        // 權限必須與指派一致、只能加自己、不能改 members 或其他欄位。
+        || (
+          signedIn()
+          && tripActive(tripId)
+          && 'email' in request.auth.token
+          && exists(/databases/$(database)/documents/trips/$(tripId)/emailInvites/$(request.auth.token.email.lower()))
+          && get(/databases/$(database)/documents/trips/$(tripId)/emailInvites/$(request.auth.token.email.lower())).data.permission in ['editor', 'viewer']
+          && !(request.auth.uid in resource.data.access)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['access'])
+          && request.resource.data.access.diff(resource.data.access).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.access.size() == resource.data.access.size() + 1
+          && request.resource.data.access[request.auth.uid]
+            == get(/databases/$(database)/documents/trips/$(tripId)/emailInvites/$(request.auth.token.email.lower())).data.permission
+        )
         // 管理員調整成員權限與綁定 UID：members／access／ownerUid 必須一起改，且新的 ownerUid 必須是 owner。
         || (
           isAdminMemberManager()
@@ -484,6 +500,41 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount'])
           && request.resource.data.usedCount == resource.data.get('usedCount', 0) + 1;
         allow delete: if isOwner(tripId) || isAdminEditor();
+      }
+
+      // Gmail 預先指派：文件 ID = 被指派的 email（小寫）。
+      // 只有統籌人能建立／修改／刪除指派；被指派本人只能讀自己那筆並標記已認領。
+      match /emailInvites/{email} {
+        allow get: if isOwner(tripId) || isAdmin()
+          || (signedIn() && 'email' in request.auth.token
+            && request.auth.token.email.lower() == email);
+        allow list: if isOwner(tripId) || isAdmin();
+        allow create, update: if isOwner(tripId) && recentlyAuthenticated()
+          && request.resource.data.keys().hasOnly(['email', 'memberId', 'permission', 'createdAt'])
+          && request.resource.data.email == email
+          && request.resource.data.memberId is string
+          && request.resource.data.permission in ['editor', 'viewer'];
+        allow update: if signedIn()
+          && 'email' in request.auth.token
+          && request.auth.token.email.lower() == email
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy', 'claimedAt'])
+          && request.resource.data.claimedBy == request.auth.uid;
+        allow delete: if isOwner(tripId) && recentlyAuthenticated();
+      }
+
+      // Gmail 認領綁定紀錄：文件 ID = 認領者 UID，記錄綁到哪個成員欄位。
+      match /memberBindings/{bindingUid} {
+        allow get, list: if canReadContent(tripId) || isOwner(tripId) || isAdmin()
+          || (signedIn() && bindingUid == request.auth.uid);
+        allow create: if signedIn()
+          && bindingUid == request.auth.uid
+          && 'email' in request.auth.token
+          && request.resource.data.keys().hasOnly(['memberId', 'email', 'claimedAt'])
+          && request.resource.data.email == request.auth.token.email.lower()
+          && exists(/databases/$(database)/documents/trips/$(tripId)/emailInvites/$(request.auth.token.email.lower()))
+          && get(/databases/$(database)/documents/trips/$(tripId)/emailInvites/$(request.auth.token.email.lower())).data.memberId
+            == request.resource.data.memberId;
+        allow update, delete: if isOwner(tripId) || isAdmin();
       }
 
       match /accessRequests/{requestId} {

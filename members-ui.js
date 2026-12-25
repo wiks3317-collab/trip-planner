@@ -45,8 +45,8 @@ function renderManageMembersModal() {
     toast("只有統籌人可以管理成員與權限");
     return;
   }
-  let members = state.trip.members.map((m) => ({ ...m, uids: memberUids(m) }));
-  const baseMembers = members.map((m) => ({ ...m, uids: [...m.uids] })); // 開窗當下快照，供儲存時 Transaction 合併
+  let members = state.trip.members.map((m) => ({ ...m, uids: memberUids(m), emails: Array.isArray(m.emails) ? [...m.emails] : [] }));
+  const baseMembers = members.map((m) => ({ ...m, uids: [...m.uids], emails: [...m.emails] })); // 開窗當下快照，供儲存時 Transaction 合併
   const expandedUidPanels = new Set(); // 記住目前展開了哪些成員的「裝置(UID)管理」面板，避免每次 renderRows() 都收合
 
   // 保持舊版單一 uid 欄位與新版 uids 陣列同步，避免移除 UID 後又被 memberUids() 補回來
@@ -124,6 +124,10 @@ function renderManageMembersModal() {
         <button class="icon-btn toggle-uid-btn" data-row="${escapeHtml(m.id)}" title="管理裝置（UID）">🔧${uidCount ? ` ${uidCount}` : ""}</button>
         <button class="icon-btn remove-member-row" data-row="${escapeHtml(m.id)}">✕</button>
       </div>
+      ${m.permission !== "owner" ? `<div class="u-display-flex u-align-items-center u-gap-6px u-margin-top-6px">
+        <span class="u-font-size-12px u-color-var-text-muted">📧 指派 Gmail</span>
+        <input type="email" placeholder="對方的 Gmail（登入後自動加入，不用審核）" data-email-input="${escapeHtml(m.id)}" value="${escapeHtml((m.emails || [])[0] || "")}" autocomplete="off" class="u-flex-1 u-padding-6px-8px u-font-size-12px u-border-1px-solid-var-border u-border-radius-var-radius-input">
+      </div>` : ""}
       <div class="u-display-none member-uid-panel" data-uid-panel="${escapeHtml(m.id)}">
         ${uidPanelBodyHtml(m)}
       </div>`;
@@ -146,6 +150,14 @@ function renderManageMembersModal() {
     wrap.querySelectorAll("select[data-field=permission]").forEach((sel) => {
       sel.addEventListener("change", () => {
         members.find((x) => x.id === sel.dataset.row).permission = sel.value;
+      });
+    });
+    wrap.querySelectorAll("[data-email-input]").forEach((input) => {
+      input.addEventListener("change", () => {
+        const m = members.find((x) => x.id === input.dataset.emailInput);
+        if (!m) return;
+        const email = input.value.trim().toLowerCase();
+        m.emails = email ? [email] : [];
       });
     });
     wrap.querySelectorAll(".remove-member-row").forEach((btn) => {
@@ -531,6 +543,15 @@ function renderManageMembersModal() {
   });
   document.getElementById("manage-cancel").onclick = closeModal;
   document.getElementById("manage-save").onclick = async () => {
+    // 指派 Gmail 驗證：格式正確、不可重複指派給兩位成員。
+    const emailOwner = new Map();
+    for (const m of members) {
+      const email = (m.emails || [])[0] || "";
+      if (!email) continue;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast(`「${m.name || "成員"}」的 Gmail 格式不正確`);
+      if (emailOwner.has(email)) return toast(`這個 Gmail 已指派給「${emailOwner.get(email)}」，不可重複指派`);
+      emailOwner.set(email, m.name || "成員");
+    }
     const cleaned = members.filter((m) => m.name.trim()).map((m) => ({ ...m, name: m.name.trim() }));
     if (!cleaned.length) return toast("至少要有一位成員");
     if (!cleaned.some((m) => m.permission === "owner")) {
@@ -544,7 +565,8 @@ function renderManageMembersModal() {
         const b = baseById.get(m.id);
         if (!b) return false;
         return m.permission !== b.permission
-          || memberUids(b).some((u) => !memberUids(m).includes(u));
+          || memberUids(b).some((u) => !memberUids(m).includes(u))
+          || JSON.stringify(m.emails || []) !== JSON.stringify(b.emails || []);
       });
     if (highRisk && !(await ensureRecentAuth("移除成員／變更權限"))) return;
     try {

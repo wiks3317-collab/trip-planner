@@ -38,3 +38,22 @@ test("memberUidsOf 相容 JSON 字串與單一 uid 欄位", () => {
   assert.deepEqual(memberUidsOf({ uid: "u1" }), ["u1"]);
   assert.deepEqual(memberUidsOf(null), []);
 });
+
+import { normalizeEmail, memberEmailsOf, findMemberByEmail } from "../member-name.js";
+test("normalizeEmail lowercases and validates", () => {
+  assert.equal(normalizeEmail("  Foo.Bar@Gmail.COM "), "foo.bar@gmail.com");
+  assert.equal(normalizeEmail("not-an-email"), "");
+  assert.equal(normalizeEmail(""), "");
+  assert.equal(normalizeEmail(null), "");
+});
+test("findMemberByEmail matches assigned member, never owner", () => {
+  const members = [
+    { id: "o", name: "統籌", permission: "owner", emails: ["boss@gmail.com"] },
+    { id: "a", name: "小A", permission: "editor", emails: ["A@Gmail.com"] },
+    { id: "b", name: "小B", permission: "viewer" },
+  ];
+  assert.equal(findMemberByEmail(members, "a@gmail.com")?.id, "a");
+  assert.equal(findMemberByEmail(members, "boss@gmail.com"), null);
+  assert.equal(findMemberByEmail(members, "nobody@gmail.com"), null);
+  assert.deepEqual(memberEmailsOf(members[1]), ["a@gmail.com"]);
+});

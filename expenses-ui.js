@@ -1,8 +1,8 @@
 // 記帳 UI：支出頁、分帳結算、匯率設定、支出表單、背景與幣別設定 modal。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, cssImageUrl } from "./html-utils.js?v=21p54";
-import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=21p54";
-import { computeSettlement } from "./expense-settlement.js?v=21p54";
+import { escapeHtml, cssImageUrl } from "./html-utils.js?v=21p55";
+import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=21p55";
+import { computeSettlement } from "./expense-settlement.js?v=21p55";
 
 export function createExpensesUi({ state, toast, openModal, closeModal, openConfirm, navigate, myMember, canViewContent, canManageExpense, fmtMoney, fmtCurrencyAmt, todayStr, tripCurrencies, tripFxRates, refreshFxRate, saveTripFxRate, addExpense, updateExpense, deleteExpense, updateTripBackground, updateTripCurrencies }) {
 function memberName(id) {

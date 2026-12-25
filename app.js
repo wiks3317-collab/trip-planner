@@ -3,29 +3,30 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p54";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p54";
-import { fetchExchangeRate } from "./currency.js?v=21p54";
-import { createExpenseStore } from "./expense-store.js?v=21p54";
-import { createItineraryStore } from "./itinerary-store.js?v=21p54";
-import { createWishStore } from "./wish-store.js?v=21p54";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p54";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p54";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p55";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p55";
+import { fetchExchangeRate } from "./currency.js?v=21p55";
+import { createExpenseStore } from "./expense-store.js?v=21p55";
+import { createItineraryStore } from "./itinerary-store.js?v=21p55";
+import { createWishStore } from "./wish-store.js?v=21p55";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p55";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p55";
 import {
   THEME_PRESETS, STYLE_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p54";
-import { createSyncOffline } from "./sync-offline.js?v=21p54";
-import { createTravelUi } from "./travel-ui.js?v=21p54";
-import { createSpotUi } from "./spot-ui.js?v=21p54";
-import { createExpensesUi } from "./expenses-ui.js?v=21p54";
-import { endpointFor } from "./travel.js?v=21p54";
-import { createSettingsUi } from "./settings-ui.js?v=21p54";
-import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p54";
-import { createAuthUi } from "./auth-ui.js?v=21p54";
-import { createTripHomeUi } from "./trip-home-ui.js?v=21p54";
-import { createMembersUi } from "./members-ui.js?v=21p54";
+} from "./appearance.js?v=21p55";
+import { createSyncOffline } from "./sync-offline.js?v=21p55";
+import { createTravelUi } from "./travel-ui.js?v=21p55";
+import { createSpotUi } from "./spot-ui.js?v=21p55";
+import { createExpensesUi } from "./expenses-ui.js?v=21p55";
+import { endpointFor } from "./travel.js?v=21p55";
+import { createSettingsUi } from "./settings-ui.js?v=21p55";
+import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p55";
+import { createAuthUi } from "./auth-ui.js?v=21p55";
+import { createTripHomeUi } from "./trip-home-ui.js?v=21p55";
+import { createMembersUi } from "./members-ui.js?v=21p55";
+import { normalizeEmail, memberEmailsOf, findMemberByEmail } from "./member-name.js?v=21p55";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -271,6 +272,7 @@ const state = {
   wishesHasMore: false,
   expenses: [],
   tripSection: "itinerary", // 'itinerary' | 'expenses'
+  memberBindings: [], // Gmail 認領綁定 [{uid, memberId, email}]
   openedViaInvite: false, // 是否由邀請連結進入
   inviteCode: null, // 透過哪一組邀請連結代碼進入（用來計算該連結的使用次數）
 };
@@ -336,7 +338,58 @@ function clearAllUnsub() { listenerRegistry.clearAll(); }
 function myMember() {
   if (!state.trip || !currentUid()) return null;
   // 權限以 Firebase Authentication 的 UID 綁定，不再採用前端自行選擇的 memberId。
-  return (state.trip.members || []).find((m) => memberUids(m).includes(currentUid())) || null;
+  const byUid = (state.trip.members || []).find((m) => memberUids(m).includes(currentUid()));
+  if (byUid) return byUid;
+  // Gmail 預先指派認領後、綁定尚未合併進 members 前，以登入 email 對照。
+  return findMemberByEmail(state.trip.members, auth.currentUser?.email);
+}
+
+// Gmail 預先指派認領：統籌人已把登入 email 指派給某成員欄位時，
+// 自動把目前 UID 寫入 access 並建立綁定紀錄，不需送申請／等審核。
+// Rules 驗證 emailInvites/{email} 存在且權限一致，無法冒領。
+async function claimEmailInvite(tripId) {
+  const uid = currentUid();
+  const email = normalizeEmail(auth.currentUser?.email);
+  if (!uid || !email || isOffline()) return false;
+  try {
+    const inviteRef = doc(db, "trips", tripId, "emailInvites", email);
+    const snap = await getDoc(inviteRef);
+    if (!snap.exists()) return false;
+    const invite = snap.data();
+    if (!invite.memberId || !["editor", "viewer"].includes(invite.permission)) return false;
+    const batch = rawWriteBatch(db);
+    batch.update(doc(db, "trips", tripId), { [`access.${uid}`]: invite.permission });
+    batch.set(doc(db, "trips", tripId, "memberBindings", uid), {
+      memberId: invite.memberId, email, claimedAt: serverTimestamp(),
+    });
+    batch.update(inviteRef, { claimedBy: uid, claimedAt: serverTimestamp() });
+    await batch.commit();
+    toast("已依統籌人指派的 Gmail 自動加入行程");
+    return true;
+  } catch (err) {
+    console.warn("[emailInvite] 自動認領失敗，改走申請流程", err);
+    return false;
+  }
+}
+
+// 載入 Gmail 認領綁定，把 UID 合併進對應成員（顯示名稱／建立者對照用）。
+async function loadMemberBindings(tripId) {
+  try {
+    const snap = await getDocs(collection(db, "trips", tripId, "memberBindings"));
+    state.memberBindings = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+  } catch (err) {
+    state.memberBindings = [];
+  }
+  mergeMemberBindings();
+}
+function mergeMemberBindings() {
+  if (!state.trip || !state.memberBindings.length) return;
+  state.trip.members = (state.trip.members || []).map((m) => {
+    const bound = state.memberBindings.filter((b) => b.memberId === m.id).map((b) => b.uid);
+    if (!bound.length) return m;
+    const uids = [...new Set([...memberUids(m), ...bound])];
+    return { ...m, uids, uid: uids[0] || null };
+  });
 }
 function normalizePermission(permission) {
   return ["owner", "editor", "viewer"].includes(permission) ? permission : "viewer_unset";
@@ -629,6 +682,12 @@ async function loadTrip(tripId) {
     } catch (err) {
       if (loadSequence !== tripLoadSequence || state.tripId !== tripId) return;
       if (err?.code === "permission-denied") {
+        // Gmail 已被統籌人預先指派時自動認領，成功就直接重新載入行程。
+        if (await claimEmailInvite(tripId)) {
+          if (loadSequence === tripLoadSequence && state.tripId === tripId) loadTrip(tripId);
+          return;
+        }
+        if (loadSequence !== tripLoadSequence || state.tripId !== tripId) return;
         stopContentSubscriptions();
         hideSpotPanel();
         renderAccessGate();
@@ -651,6 +710,7 @@ async function loadTrip(tripId) {
     return;
   }
   state.trip = { id: tripId, ...snap.data(SNAP_OPTS) };
+  loadMemberBindings(tripId);
   saveMyTrip(tripId, state.trip.name);
   applyTripBackground(state.trip.backgroundImageUrl, state.trip.backgroundDim);
 
@@ -667,6 +727,7 @@ async function loadTrip(tripId) {
     if (sig === lastTripSig) return;
     lastTripSig = sig;
     state.trip = { id: tripId, ...data };
+    mergeMemberBindings();
     updateMyTripName(tripId, state.trip.name);
     applyTripBackground(state.trip.backgroundImageUrl, state.trip.backgroundDim);
     updateHeader();
@@ -798,12 +859,57 @@ async function updateTripMembers(members, baseMembers = []) {
     if (!ownerUid || owners.length !== 1 || !boundOwner || boundOwner.permission !== "owner") {
       throw new Error("統籌人資料不完整，請保留原統籌人且不可新增第二位統籌人");
     }
+    // Gmail 認領綁定的 UID 一併寫回成員，避免重建 access 時把已認領者踢掉。
+    (state.memberBindings || []).forEach((b) => {
+      const target = merged.find((m) => m.id === b.memberId);
+      if (target && b.uid && !target.uids.includes(b.uid)) {
+        target.uids = [...target.uids, b.uid];
+        target.uid = target.uids[0] || null;
+      }
+    });
+    merged.forEach((m) => {
+      const emails = memberEmailsOf(m);
+      if (emails.length && m.permission !== "owner") m.emails = emails;
+      else delete m.emails;
+    });
     const access = {};
     merged.forEach((m) => {
       memberUids(m).forEach((uid) => { if (uid) access[uid] = m.permission; });
     });
     tx.update(tripRef, { members: merged, access, ownerUid, authModelVersion: 2 });
   });
+  await syncEmailInvites(members, baseMembers);
+}
+
+// 依成員欄位的 emails 同步 emailInvites/{email} 指派文件（認領時 Rules 查這份）。
+async function syncEmailInvites(members, baseMembers = []) {
+  const desired = new Map(); // email -> {memberId, permission}
+  (members || []).forEach((m) => {
+    if (m.permission === "owner") return;
+    memberEmailsOf(m).forEach((email) => desired.set(email, { memberId: m.id, permission: m.permission }));
+  });
+  const previous = new Map();
+  (baseMembers || []).forEach((m) => {
+    if (m.permission === "owner") return;
+    memberEmailsOf(m).forEach((e) => previous.set(e, { memberId: m.id, permission: m.permission }));
+  });
+  const changed = [...desired].filter(([email, invite]) => {
+    const prev = previous.get(email);
+    return !prev || prev.memberId !== invite.memberId || prev.permission !== invite.permission;
+  });
+  const removed = [...previous.keys()].filter((email) => !desired.has(email));
+  if (!changed.length && !removed.length) return;
+  const batch = rawWriteBatch(db);
+  changed.forEach(([email, invite]) => {
+    batch.set(doc(db, "trips", state.tripId, "emailInvites", email), {
+      email, memberId: invite.memberId, permission: invite.permission,
+      createdAt: serverTimestamp(),
+    });
+  });
+  removed.forEach((email) => {
+    batch.delete(doc(db, "trips", state.tripId, "emailInvites", email));
+  });
+  await batch.commit();
 }
 
 // 回傳 true 代表申請已送出（或已有待審申請）。requestedName 是申請人自己填的名字／暱稱，給統籌人辨識用。

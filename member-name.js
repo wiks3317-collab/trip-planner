@@ -38,3 +38,19 @@ export function resolveWishAuthorName(wish, members) {
   }
   return wish?.authorName || "匿名旅伴";
 }
+
+// Gmail 預先指派：統籌人把 email 指派給成員欄位，對方用該帳號登入即自動綁定。
+export function normalizeEmail(value) {
+  const email = String(value || "").trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254 ? email : "";
+}
+export function memberEmailsOf(member) {
+  const raw = Array.isArray(member?.emails) ? member.emails : [];
+  return [...new Set(raw.map(normalizeEmail).filter(Boolean))];
+}
+export function findMemberByEmail(members, email) {
+  const target = normalizeEmail(email);
+  if (!target) return null;
+  return (Array.isArray(members) ? members : [])
+    .find((m) => m.permission !== "owner" && memberEmailsOf(m).includes(target)) || null;
+}
