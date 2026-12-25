@@ -3,30 +3,30 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p55";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p55";
-import { fetchExchangeRate } from "./currency.js?v=21p55";
-import { createExpenseStore } from "./expense-store.js?v=21p55";
-import { createItineraryStore } from "./itinerary-store.js?v=21p55";
-import { createWishStore } from "./wish-store.js?v=21p55";
-import { createListenerRegistry } from "./firestore-listeners.js?v=21p55";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p55";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=21p56";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=21p56";
+import { fetchExchangeRate } from "./currency.js?v=21p56";
+import { createExpenseStore } from "./expense-store.js?v=21p56";
+import { createItineraryStore } from "./itinerary-store.js?v=21p56";
+import { createWishStore } from "./wish-store.js?v=21p56";
+import { createListenerRegistry } from "./firestore-listeners.js?v=21p56";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p56";
 import {
   THEME_PRESETS, STYLE_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=21p55";
-import { createSyncOffline } from "./sync-offline.js?v=21p55";
-import { createTravelUi } from "./travel-ui.js?v=21p55";
-import { createSpotUi } from "./spot-ui.js?v=21p55";
-import { createExpensesUi } from "./expenses-ui.js?v=21p55";
-import { endpointFor } from "./travel.js?v=21p55";
-import { createSettingsUi } from "./settings-ui.js?v=21p55";
-import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p55";
-import { createAuthUi } from "./auth-ui.js?v=21p55";
-import { createTripHomeUi } from "./trip-home-ui.js?v=21p55";
-import { createMembersUi } from "./members-ui.js?v=21p55";
-import { normalizeEmail, memberEmailsOf, findMemberByEmail } from "./member-name.js?v=21p55";
+} from "./appearance.js?v=21p56";
+import { createSyncOffline } from "./sync-offline.js?v=21p56";
+import { createTravelUi } from "./travel-ui.js?v=21p56";
+import { createSpotUi } from "./spot-ui.js?v=21p56";
+import { createExpensesUi } from "./expenses-ui.js?v=21p56";
+import { endpointFor } from "./travel.js?v=21p56";
+import { createSettingsUi } from "./settings-ui.js?v=21p56";
+import { createShareUi, inviteDefaults } from "./share-ui.js?v=21p56";
+import { createAuthUi } from "./auth-ui.js?v=21p56";
+import { createTripHomeUi } from "./trip-home-ui.js?v=21p56";
+import { createMembersUi } from "./members-ui.js?v=21p56";
+import { normalizeEmail, memberEmailsOf, findMemberByEmail } from "./member-name.js?v=21p56";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -684,7 +684,9 @@ async function loadTrip(tripId) {
       if (err?.code === "permission-denied") {
         // Gmail 已被統籌人預先指派時自動認領，成功就直接重新載入行程。
         if (await claimEmailInvite(tripId)) {
-          if (loadSequence === tripLoadSequence && state.tripId === tripId) loadTrip(tripId);
+          // 必須 await：route() 等這次 loadTrip 結束後才渲染；
+          // 若不 await，第二次載入完成時沒人觸發渲染，畫面會卡在「載入中」。
+          if (loadSequence === tripLoadSequence && state.tripId === tripId) await loadTrip(tripId);
           return;
         }
         if (loadSequence !== tripLoadSequence || state.tripId !== tripId) return;
