@@ -1,12 +1,12 @@
 // 交通時間 UI：路段計算、交通列渲染、方式/航班/設定 modal、拖曳排序、天數選擇器。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml } from "./html-utils.js?v=21p56";
-import { placeToFields } from "./place-utils.js?v=21p56";
+import { escapeHtml } from "./html-utils.js?v=21p57";
+import { placeToFields } from "./place-utils.js?v=21p57";
 import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p56";
+} from "./travel.js?v=21p57";
 
 export function createTravelUi({ state, db, doc, writeBatch, toast, openModal, closeModal, canEditItinerary, isOffline, placeBias, renderAddDayModal, renderTripHome, selectDay, moveDay, updateDayMeta, updateSpotMeta }) {
 // v21p13：景點之間的交通時間（Google Routes API）
@@ -349,14 +349,22 @@ function renderDaySelector(container, day) {
     return;
   }
   container.innerHTML = `
-    <button class="day-selector-btn" id="day-selector-btn">
-      <span class="day-selector-num">Day ${dayIndexLabel(state.currentDayId)}</span>
-      <span class="day-selector-title">${day ? escapeHtml(day.title) : "選擇天數"}</span>
-      ${day && day.date ? `<span class="day-selector-date">${escapeHtml(day.date)}</span>` : ""}
-      <span class="day-selector-chevron">▾</span>
-    </button>
+    <div class="day-chip-row">
+      ${state.days.map((d, i) => `
+        <button class="day-chip ${d.id === state.currentDayId ? "active" : ""}"
+          data-day-chip="${escapeHtml(d.id)}">Day ${i + 1}</button>`).join("")}
+      ${canEditItinerary() ? `<button class="day-chip day-chip-add" id="day-chip-add">＋</button>` : ""}
+      <button class="day-chip day-chip-more" id="day-chip-more" title="排序／管理天數">⋯</button>
+    </div>
   `;
-  document.getElementById("day-selector-btn").addEventListener("click", renderDaySelectSheet);
+  container.querySelectorAll("[data-day-chip]").forEach((btn) => {
+    btn.addEventListener("click", () => selectDay(btn.dataset.dayChip));
+  });
+  const addBtn = document.getElementById("day-chip-add");
+  if (addBtn) addBtn.addEventListener("click", renderAddDayModal);
+  document.getElementById("day-chip-more").addEventListener("click", renderDaySelectSheet);
+  const activeChip = container.querySelector(".day-chip.active");
+  if (activeChip) activeChip.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
 function renderDaySelectSheet() {

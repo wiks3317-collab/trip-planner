@@ -1462,3 +1462,10 @@ html[data-style="retro"]:not([data-theme]){color-scheme:dark;--bg:#1e2420;--card
 button:not(.place-suggest-item):not(.admin-link-btn):not(.day-selector-btn):not(.trip-dashboard-card):not(.theme-swatch):not(.style-swatch-btn){border-radius:var(--radius-btn)}
 .place-suggest-item,.admin-link-btn{border-radius:0}
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea{border-radius:var(--radius-input)}
+
+.day-chip-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.day-chip-row::-webkit-scrollbar{display:none;}
+.day-chip{flex:0 0 auto;padding:9px 18px;border-radius:var(--radius-chip,999px);font-weight:800;
+  border:1px solid var(--border,#ddd);background:var(--surface,#fff);color:inherit;}
+.day-chip.active{background:var(--primary,#2563eb);color:#fff;border-color:transparent;}
