@@ -1,4 +1,92 @@
 // 行程主頁 UI（自 app.js 拆出，依賴注入）
+import { mapsApiKey } from "./maps-config.js?v=21p58";
+let dayMapState = { open: false, map: null, markers: [], line: null, el: null, loading: null };
+function loadMapsJs() {
+  if (window.google && window.google.maps) return Promise.resolve();
+  if (dayMapState.loading) return dayMapState.loading;
+  dayMapState.loading = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://maps.googleapis.com/maps/api/js?key="
+      + encodeURIComponent(mapsApiKey.trim()) + "&v=weekly&language=zh-TW";
+    s.async = true;
+    s.onload = resolve;
+    s.onerror = () => { dayMapState.loading = null; reject(new Error("maps load failed")); };
+    document.head.appendChild(s);
+  });
+  return dayMapState.loading;
+}
+async function renderDayMapPreview(spots) {
+  const wrap = document.getElementById("day-map-wrap");
+  if (!wrap) return;
+  const pts = (spots || []).filter((s) => typeof s.lat === "number" && typeof s.lng === "number");
+  if (!dayMapState.open) {
+    wrap.innerHTML = `<button class="secondary-btn full-width" id="day-map-open">🗺️ 顯示今日地圖（${pts.length} 個地標）</button>`;
+    document.getElementById("day-map-open").onclick = () => {
+      dayMapState.open = true;
+      renderDayMapPreview(spots);
+    };
+    return;
+  }
+  wrap.innerHTML = `<div class="day-map-box" id="day-map-box"></div>
+    <button class="secondary-btn full-width" id="day-map-close">收合地圖</button>`;
+  document.getElementById("day-map-close").onclick = () => {
+    dayMapState.open = false;
+    renderDayMapPreview(spots);
+  };
+  const box = document.getElementById("day-map-box");
+  if (!pts.length) {
+    box.innerHTML = `<div class="empty-hint">今天的景點還沒有座標，無法顯示地標。</div>`;
+    return;
+  }
+  try {
+    await loadMapsJs();
+  } catch (e) {
+    box.innerHTML = `<div class="empty-hint">地圖載入失敗，請檢查網路後再試。</div>`;
+    return;
+  }
+  if (!document.body.contains(box)) return;
+  if (!dayMapState.el) {
+    dayMapState.el = document.createElement("div");
+    dayMapState.el.className = "day-map-canvas";
+  }
+  box.appendChild(dayMapState.el);
+  if (!dayMapState.map) {
+    dayMapState.map = new google.maps.Map(dayMapState.el, {
+      zoom: 12, center: { lat: pts[0].lat, lng: pts[0].lng },
+      mapTypeControl: false, streetViewControl: false, fullscreenControl: true,
+    });
+  }
+  dayMapState.markers.forEach((m) => m.setMap(null));
+  dayMapState.markers = [];
+  if (dayMapState.line) dayMapState.line.setMap(null);
+  const bounds = new google.maps.LatLngBounds();
+  const info = new google.maps.InfoWindow();
+  pts.forEach((s, i) => {
+    const pos = { lat: s.lat, lng: s.lng };
+    bounds.extend(pos);
+    const marker = new google.maps.Marker({
+      map: dayMapState.map, position: pos, label: String(i + 1),
+      title: s.title || s.placeName || "",
+    });
+    marker.addListener("click", () => {
+      info.setContent(`<b>${i + 1}. ${(s.title || s.placeName || "").replace(/</g, "&lt;")}</b>`);
+      info.open(dayMapState.map, marker);
+    });
+    dayMapState.markers.push(marker);
+  });
+  dayMapState.line = new google.maps.Polyline({
+    map: dayMapState.map,
+    path: pts.map((s) => ({ lat: s.lat, lng: s.lng })),
+    strokeColor: "#2563eb", strokeOpacity: 0.8, strokeWeight: 3,
+  });
+  if (pts.length === 1) {
+    dayMapState.map.setCenter(bounds.getCenter());
+    dayMapState.map.setZoom(15);
+  } else {
+    dayMapState.map.fitBounds(bounds, 40);
+  }
+  google.maps.event.trigger(dayMapState.map, "resize");
+}
 export function createTripHomeUi(deps) {
   const {
     attachRequestAccessHandler,
@@ -54,6 +142,7 @@ function renderTripHome() {
     </div>
     ${!canEditItinerary() ? `<div class="u-display-flex u-flex-wrap-wrap u-gap-8px u-align-items-center u-justify-content-space-between readonly-banner"><span>你目前是唯讀身份，可以瀏覽行程與記帳內容，並在許願池留言，但無法新增或編輯行程內容與記帳。</span><button class="secondary-btn small-btn" id="request-edit-access-btn">申請編輯權限</button></div>` : ""}
     <div id="day-selector-wrap"></div>
+    <div id="day-map-wrap"></div>
     <div id="day-content"></div>
   `;
 
@@ -63,6 +152,7 @@ function renderTripHome() {
   document.getElementById("tab-expenses").onclick = () => navigate(`#/trip/${state.tripId}/expenses`);
 
   renderDaySelector(document.getElementById("day-selector-wrap"), day);
+  renderDayMapPreview(state.spots);
 
   const contentEl = document.getElementById("day-content");
   if (!day) {

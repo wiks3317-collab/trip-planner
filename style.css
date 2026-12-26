@@ -1469,3 +1469,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
 .day-chip{flex:0 0 auto;padding:9px 18px;border-radius:var(--radius-chip,999px);font-weight:800;
   border:1px solid var(--border,#ddd);background:var(--surface,#fff);color:inherit;}
 .day-chip.active{background:var(--primary,#2563eb);color:#fff;border-color:transparent;}
+
+.day-map-box{height:240px;border-radius:var(--radius-md,12px);overflow:hidden;margin:4px 0 8px;}
+.day-map-canvas{width:100%;height:100%;}
+#day-map-wrap{margin-bottom:8px;}
