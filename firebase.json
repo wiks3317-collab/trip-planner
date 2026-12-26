@@ -1,16 +1,1 @@
-{
-  "hosting": {
-    "public": ".",
-    "ignore": ["firebase.json", ".firebaserc", "**/node_modules/**", "tests/**", "scripts/**", "*.md", "firestore.rules"],
-    "headers": [
-      {
-        "source": "**/*.@(js|css)",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
-      },
-      {
-        "source": "/index.html",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-      }
-    ]
-  }
-}
+{}
