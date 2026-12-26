@@ -1,7 +1,11 @@
 // 全站共用的 Firebase 設定：firebase-config.js 與 admin-firebase-config.js 都從這裡讀取，只需維護這一份。
 export const firebaseConfig = {
   apiKey: "AIzaSyBVxVdsmkpKATI81D_uiJdIk9bp5lhngdk",
-  authDomain: "my-trip-planner-d1b84.firebaseapp.com",
+  // Firebase Hosting 上用同網域認證（PWA 登入才不會被 iOS 跨網域擋掉）
+  authDomain: (typeof location !== "undefined"
+    && /(\.web\.app|\.firebaseapp\.com)$/.test(location.hostname))
+    ? location.hostname
+    : "my-trip-planner-d1b84.firebaseapp.com",
   projectId: "my-trip-planner-d1b84",
   storageBucket: "my-trip-planner-d1b84.firebasestorage.app",
   messagingSenderId: "1098126379589",
