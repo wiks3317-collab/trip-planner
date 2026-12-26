@@ -1,5 +1,5 @@
 // 行程主頁 UI（自 app.js 拆出，依賴注入）
-import { mapsApiKey } from "./maps-config.js?v=21p60";
+import { mapsApiKey } from "./maps-config.js?v=21p61";
 let dayMapState = { open: false, map: null, markers: [], line: null, el: null, loading: null };
 function loadMapsJs() {
   if (window.google && window.google.maps) return Promise.resolve();
@@ -127,17 +127,6 @@ export function createTripHomeUi(deps) {
 // ------------------------------------------------------------
 // 行程主頁（頂端 行程/記帳 分頁 + 天數 tabs + 當日內容）
 // ------------------------------------------------------------
-function buildDayMapUrl(spots) {
-  const points = (spots || []).map((spot) => {
-    if (typeof spot.lat === "number" && typeof spot.lng === "number") return `${spot.lat},${spot.lng}`;
-    return (spot.placeName || spot.title || "").trim();
-  }).filter(Boolean);
-  if (!points.length) return null;
-  const params = new URLSearchParams({ api: "1", travelmode: "driving", origin: points[0], destination: points[points.length - 1] });
-  if (points.length> 2) params.set("waypoints", points.slice(1, -1).join("|"));
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
-}
-
 function renderTripHome() {
   const root = document.getElementById("app-root");
   const day = state.days.find((d) => d.id === state.currentDayId);
@@ -189,17 +178,6 @@ function renderTripHome() {
     <div id="spot-list"></div>
     ${canEditItinerary() ? `<button class="primary-btn full-width" id="add-spot-btn">＋ 新增時段／景點</button>` : ""}
   `;
-
-  const dayMapUrl = buildDayMapUrl(state.spots);
-  if (dayMapUrl) {
-    const mapAction = document.createElement("a");
-    mapAction.className = "secondary-btn day-map-action";
-    mapAction.href = dayMapUrl;
-    mapAction.target = "_blank";
-    mapAction.rel = "noopener noreferrer";
-    mapAction.textContent = "🗺️ 在 Google 地圖查看今日路線";
-    document.getElementById("day-content").insertBefore(mapAction, document.getElementById("spot-list"));
-  }
 
   renderContentBlocks(document.getElementById("day-blocks"), day.blocks || [], {
     editable: canEditItinerary(),
