@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <!-- v21p30：CSP 縱深防禦。若日後新增外部資源被擋，請看瀏覽器主控台的 CSP 錯誤並在此放行；緊急時可整行移除。 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://cdn.jsdelivr.net https://*.currency-api.pages.dev https://www.google.com; frame-src https://www.google.com https://recaptcha.google.com https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://maps.googleapis.com https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://cdn.jsdelivr.net https://*.currency-api.pages.dev https://www.google.com; frame-src https://www.google.com https://recaptcha.google.com https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <!-- v21p6：離線支援（PWA）。manifest 讓手機可「加到主畫面」；sw.js 讓網站本身在斷網時也能打開。 -->
 <link rel="manifest" href="manifest.webmanifest"/>
@@ -29,16 +29,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-<link rel="modulepreload" href="app.js?v=21p59"/>
-<link rel="modulepreload" href="firebase-config.js?v=21p59"/>
-<link rel="modulepreload" href="html-utils.js?v=21p59"/>
-<link rel="modulepreload" href="settings-ui.js?v=21p59"/>
-<link rel="modulepreload" href="share-ui.js?v=21p59"/>
-<link rel="modulepreload" href="auth-ui.js?v=21p59"/>
-<link rel="modulepreload" href="trip-home-ui.js?v=21p59"/>
-<link rel="modulepreload" href="members-ui.js?v=21p59"/>
-<script src="theme-init.js?v=21p59"></script>
-<link rel="stylesheet" href="style.css?v=21p59"/>
+<link rel="modulepreload" href="app.js?v=21p60"/>
+<link rel="modulepreload" href="firebase-config.js?v=21p60"/>
+<link rel="modulepreload" href="html-utils.js?v=21p60"/>
+<link rel="modulepreload" href="settings-ui.js?v=21p60"/>
+<link rel="modulepreload" href="share-ui.js?v=21p60"/>
+<link rel="modulepreload" href="auth-ui.js?v=21p60"/>
+<link rel="modulepreload" href="trip-home-ui.js?v=21p60"/>
+<link rel="modulepreload" href="members-ui.js?v=21p60"/>
+<script src="theme-init.js?v=21p60"></script>
+<link rel="stylesheet" href="style.css?v=21p60"/>
 </head>
 <body>
 
@@ -105,6 +105,6 @@
   <!-- Toast 提示 -->
   <div id="toast-container" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="boot.js?v=21p59"></script>
+  <script src="boot.js?v=21p60"></script>
 </body>
 </html>
