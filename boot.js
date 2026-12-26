@@ -59,11 +59,24 @@ if (window.top !== window.self) {
       });
 
       window.addEventListener("unhandledrejection", function (event) {
-        showError("⚠️ Promise 初始化錯誤", event ? event.reason : null);
+        var reason = event ? event.reason : null;
+        if (reason && reason.name === "AbortError") return;
+        showError("⚠️ Promise 初始化錯誤", reason);
       });
+      // PWA（加入主畫面）沒有瀏覽器重新整理按鈕，補一顆浮動重新整理
+      if (window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) {
+        var reloadBtn = document.createElement("button");
+        reloadBtn.textContent = "↻";
+        reloadBtn.title = "重新整理";
+        reloadBtn.style.cssText = "position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));"
+          + "width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.15);"
+          + "background:rgba(255,255,255,.92);font-size:22px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2);";
+        reloadBtn.addEventListener("click", function () { location.reload(); });
+        document.body.appendChild(reloadBtn);
+      }
 
       var moduleSettled = false;
-      import("./app.js?v=21p61").then(function () {
+      import("./app.js?v=21p62").then(function () {
         moduleSettled = true;
         appLoaded = true;
       }).catch(function (err) {
@@ -101,7 +114,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
       container.appendChild(el);
       setTimeout(function () { el.remove(); }, 15000);
     });
-    navigator.serviceWorker.register("sw.js?v=21p61", { updateViaCache: "none" }).catch(function (err) {
+    navigator.serviceWorker.register("sw.js?v=21p62", { updateViaCache: "none" }).catch(function (err) {
       console.warn("[sw] 註冊失敗（不影響一般使用）", err);
     });
   });
