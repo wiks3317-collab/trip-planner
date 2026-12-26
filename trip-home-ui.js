@@ -1,5 +1,5 @@
 // 行程主頁 UI（自 app.js 拆出，依賴注入）
-import { mapsApiKey } from "./maps-config.js?v=21p58";
+import { mapsApiKey } from "./maps-config.js?v=21p59";
 let dayMapState = { open: false, map: null, markers: [], line: null, el: null, loading: null };
 function loadMapsJs() {
   if (window.google && window.google.maps) return Promise.resolve();
@@ -9,7 +9,14 @@ function loadMapsJs() {
     s.src = "https://maps.googleapis.com/maps/api/js?key="
       + encodeURIComponent(mapsApiKey.trim()) + "&v=weekly&language=zh-TW";
     s.async = true;
-    s.onload = resolve;
+    window.gm_authFailure = () => {
+      dayMapState.loading = null;
+      reject(new Error("auth"));
+    };
+    s.onload = () => {
+      if (window.google && window.google.maps) resolve();
+      else { dayMapState.loading = null; reject(new Error("no maps")); }
+    };
     s.onerror = () => { dayMapState.loading = null; reject(new Error("maps load failed")); };
     document.head.appendChild(s);
   });
@@ -41,7 +48,7 @@ async function renderDayMapPreview(spots) {
   try {
     await loadMapsJs();
   } catch (e) {
-    box.innerHTML = `<div class="empty-hint">地圖載入失敗，請檢查網路後再試。</div>`;
+    box.innerHTML = `<div class="empty-hint">地圖載入失敗（${e.message === "auth" ? "金鑰未啟用 Maps JavaScript API 或網站限制" : "網路"}），請檢查 Google Cloud 設定。</div>`;
     return;
   }
   if (!document.body.contains(box)) return;
