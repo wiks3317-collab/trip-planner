@@ -1,8 +1,8 @@
 // 記帳 UI：支出頁、分帳結算、匯率設定、支出表單、背景與幣別設定 modal。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, cssImageUrl } from "./html-utils.js?v=21p64";
-import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=21p64";
-import { computeSettlement } from "./expense-settlement.js?v=21p64";
+import { escapeHtml, cssImageUrl } from "./html-utils.js?v=21p65";
+import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=21p65";
+import { computeSettlement } from "./expense-settlement.js?v=21p65";
 
 export function createExpensesUi({ state, toast, openModal, closeModal, openConfirm, navigate, myMember, canViewContent, canManageExpense, fmtMoney, fmtCurrencyAmt, todayStr, tripCurrencies, tripFxRates, refreshFxRate, saveTripFxRate, addExpense, updateExpense, deleteExpense, updateTripBackground, updateTripCurrencies }) {
 function memberName(id) {
@@ -264,7 +264,18 @@ function renderExpenseFormModal(existing) {
     <div class="u-display-flex u-gap-8px form-row">
       <div class="u-flex-1">
         <label>金額</label>
-        <input type="number" id="exp-amount" min="0" step="1" placeholder="0" value="${isEdit ? Math.round(existing.amountCents) / 100 : ""}">
+        <div class="u-display-flex u-gap-8px">
+          <input type="number" id="exp-amount" class="u-flex-1" min="0" step="1" placeholder="0" value="${isEdit ? Math.round(existing.amountCents) / 100 : ""}">
+          <button type="button" class="secondary-btn" id="exp-calc-btn" aria-label="計算機">🧮</button>
+        </div>
+        <div id="exp-calc" hidden>
+          <div class="calc-display" id="calc-display">0</div>
+          <div class="calc-grid">
+            ${["7","8","9","÷","4","5","6","×","1","2","3","-","C","0",".","+"].map((k) =>
+              `<button type="button" class="calc-key" data-calc="${k}">${k}</button>`).join("")}
+            <button type="button" class="calc-key calc-eq" data-calc="=">= 帶入金額</button>
+          </div>
+        </div>
       </div>
       ${multiCurrency ? `
         <div class="u-width-120px">
@@ -309,6 +320,48 @@ function renderExpenseFormModal(existing) {
         chip.classList.add("checked");
       }
     });
+  });
+
+  // 計算機：四則運算，= 帶入金額欄
+  let calcExpr = "";
+  const calcDisp = document.getElementById("calc-display");
+  const calcEval = (expr) => {
+    const tokens = expr.match(/\d+(?:\.\d+)?|[+\-×÷]/g) || [];
+    if (!tokens.length) return 0;
+    let vals = [parseFloat(tokens[0])], ops = [];
+    for (let i = 1; i + 1 < tokens.length; i += 2) {
+      const op = tokens[i], n = parseFloat(tokens[i + 1]);
+      if (op === "×") vals[vals.length - 1] *= n;
+      else if (op === "÷") vals[vals.length - 1] = n === 0 ? 0 : vals[vals.length - 1] / n;
+      else { ops.push(op); vals.push(n); }
+    }
+    let r = vals[0];
+    ops.forEach((op, i) => { r = op === "+" ? r + vals[i + 1] : r - vals[i + 1]; });
+    return Math.round(r * 100) / 100;
+  };
+  document.getElementById("exp-calc-btn").onclick = () => {
+    const box = document.getElementById("exp-calc");
+    box.hidden = !box.hidden;
+    if (!box.hidden) {
+      const cur = document.getElementById("exp-amount").value;
+      calcExpr = cur || "";
+      calcDisp.textContent = calcExpr || "0";
+    }
+  };
+  document.querySelectorAll("[data-calc]").forEach((b) => {
+    b.onclick = () => {
+      const k = b.dataset.calc;
+      if (k === "C") calcExpr = "";
+      else if (k === "=") {
+        const v = calcEval(calcExpr);
+        if (v > 0) document.getElementById("exp-amount").value = v;
+        calcExpr = v ? String(v) : "";
+        document.getElementById("exp-calc").hidden = true;
+      } else if ("+-×÷".includes(k)) {
+        if (calcExpr && !"+-×÷".includes(calcExpr.slice(-1))) calcExpr += k;
+      } else calcExpr += k;
+      calcDisp.textContent = calcExpr || "0";
+    };
   });
 
   document.getElementById("exp-cancel").onclick = closeModal;
