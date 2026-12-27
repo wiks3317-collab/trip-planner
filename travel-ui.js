@@ -1,12 +1,12 @@
 // 交通時間 UI：路段計算、交通列渲染、方式/航班/設定 modal、拖曳排序、天數選擇器。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml } from "./html-utils.js?v=21p65";
-import { placeToFields } from "./place-utils.js?v=21p65";
+import { escapeHtml } from "./html-utils.js?v=21p66";
+import { placeToFields } from "./place-utils.js?v=21p66";
 import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p65";
+} from "./travel.js?v=21p66";
 
 export function createTravelUi({ state, db, doc, writeBatch, toast, openModal, closeModal, canEditItinerary, isOffline, placeBias, renderAddDayModal, renderTripHome, selectDay, moveDay, updateDayMeta, updateSpotMeta }) {
 // v21p13：景點之間的交通時間（Google Routes API）
@@ -327,6 +327,8 @@ async function reorderDaysByDrag(from, to) {
   const batchRef = writeBatch(db);
   ordered.forEach((d, i) => batchRef.update(doc(db, "trips", state.tripId, "days", d.id), { order: i }));
   await batchRef.commit();
+  state.days = ordered.map((d, i) => ({ ...d, order: i }));
+  if (document.querySelector("#modal-box .day-select-list")) renderDaySelectSheet();
 }
 
 async function reorderSpotsByDrag(dayId, from, to) {
@@ -399,7 +401,13 @@ function renderDaySelectSheet() {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       const idx = Number(btn.dataset.idx);
-      moveDay(idx, btn.dataset.move === "up" ? -1 : 1);
+      const delta = btn.dataset.move === "up" ? -1 : 1;
+      const next = idx + delta;
+      if (next >= 0 && next < state.days.length) {
+        [state.days[idx], state.days[next]] = [state.days[next], state.days[idx]];
+        renderDaySelectSheet();
+      }
+      moveDay(idx, delta);
     });
   });
   const addBtn = document.getElementById("sheet-add-day-btn");

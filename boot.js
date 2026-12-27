@@ -76,7 +76,7 @@ if (window.top !== window.self) {
       }
 
       var moduleSettled = false;
-      import("./app.js?v=21p65").then(function () {
+      import("./app.js?v=21p66").then(function () {
         moduleSettled = true;
         appLoaded = true;
       }).catch(function (err) {
@@ -114,7 +114,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
       container.appendChild(el);
       setTimeout(function () { el.remove(); }, 15000);
     });
-    navigator.serviceWorker.register("sw.js?v=21p65", { updateViaCache: "none" }).catch(function (err) {
+    navigator.serviceWorker.register("sw.js?v=21p66", { updateViaCache: "none" }).catch(function (err) {
       console.warn("[sw] 註冊失敗（不影響一般使用）", err);
     });
   });
