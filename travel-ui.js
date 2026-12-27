@@ -1,12 +1,12 @@
 // 交通時間 UI：路段計算、交通列渲染、方式/航班/設定 modal、拖曳排序、天數選擇器。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml } from "./html-utils.js?v=21p66";
-import { placeToFields } from "./place-utils.js?v=21p66";
+import { escapeHtml } from "./html-utils.js?v=21p67";
+import { placeToFields } from "./place-utils.js?v=21p67";
 import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p66";
+} from "./travel.js?v=21p67";
 
 export function createTravelUi({ state, db, doc, writeBatch, toast, openModal, closeModal, canEditItinerary, isOffline, placeBias, renderAddDayModal, renderTripHome, selectDay, moveDay, updateDayMeta, updateSpotMeta }) {
 // v21p13：景點之間的交通時間（Google Routes API）
@@ -403,11 +403,19 @@ function renderDaySelectSheet() {
       const idx = Number(btn.dataset.idx);
       const delta = btn.dataset.move === "up" ? -1 : 1;
       const next = idx + delta;
-      if (next >= 0 && next < state.days.length) {
-        [state.days[idx], state.days[next]] = [state.days[next], state.days[idx]];
-        renderDaySelectSheet();
-      }
-      moveDay(idx, delta);
+      if (next < 0 || next >= state.days.length) return;
+      const before = [...state.days];
+      [state.days[idx], state.days[next]] = [state.days[next], state.days[idx]];
+      renderDaySelectSheet();
+      const list = document.querySelector("#modal-box .day-select-list");
+      if (list) list.insertAdjacentHTML("afterend",
+        '<p class="hint" id="day-saving">💾 儲存排序中…</p>');
+      document.querySelectorAll("#modal-box .reorder-btn").forEach((b) => { b.disabled = true; });
+      Promise.resolve(moveDay(idx, delta, before)).finally(() => {
+        const s = document.getElementById("day-saving");
+        if (s) s.remove();
+        if (document.querySelector("#modal-box .day-select-list")) renderDaySelectSheet();
+      });
     });
   });
   const addBtn = document.getElementById("sheet-add-day-btn");
