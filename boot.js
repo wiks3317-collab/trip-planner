@@ -73,10 +73,19 @@ if (window.top !== window.self) {
           + "background:rgba(255,255,255,.92);font-size:22px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2);";
         reloadBtn.addEventListener("click", function () { location.reload(); });
         document.body.appendChild(reloadBtn);
+        // 編輯視窗開啟時先藏起來，避免跟儲存按鈕重疊（小螢幕）
+        var overlay = document.getElementById("modal-overlay");
+        if (overlay && window.MutationObserver) {
+          var syncBtn = function () {
+            reloadBtn.style.display = overlay.classList.contains("hidden") ? "" : "none";
+          };
+          new MutationObserver(syncBtn).observe(overlay, { attributes: true, attributeFilter: ["class"] });
+          syncBtn();
+        }
       }
 
       var moduleSettled = false;
-      import("./app.js?v=21p67").then(function () {
+      import("./app.js?v=21p68").then(function () {
         moduleSettled = true;
         appLoaded = true;
       }).catch(function (err) {
@@ -114,7 +123,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
       container.appendChild(el);
       setTimeout(function () { el.remove(); }, 15000);
     });
-    navigator.serviceWorker.register("sw.js?v=21p67", { updateViaCache: "none" }).catch(function (err) {
+    navigator.serviceWorker.register("sw.js?v=21p68", { updateViaCache: "none" }).catch(function (err) {
       console.warn("[sw] 註冊失敗（不影響一般使用）", err);
     });
   });
