@@ -1151,12 +1151,6 @@ body.has-bg-image .section-title { background: var(--card-bg); border: 1px solid
 .trip-dashboard-card:hover { border-color: color-mix(in srgb, var(--primary) 50%, var(--border)); box-shadow: var(--shadow-md); }
 .trip-card-index { color: color-mix(in srgb, var(--pastel-ink) 62%, transparent); }
 .trip-card-open { color: var(--primary-text); }
-.expense-summary-item { color: var(--pastel-ink); }
-.expense-summary-item:nth-child(4n+1) { background: var(--pastel-sky); }
-.expense-summary-item:nth-child(4n+2) { background: var(--pastel-mint); }
-.expense-summary-item:nth-child(4n+3) { background: var(--pastel-peach); }
-.expense-summary-item:nth-child(4n+4) { background: var(--pastel-lavender); }
-.expense-summary-item span { color: color-mix(in srgb, var(--pastel-ink) 68%, transparent); }
 
 /* 表單：白底 hairline、6px 圓角、focus 紫色光圈 */
 .form-row label { color: var(--text-muted); font-weight: 500; }
@@ -1479,3 +1473,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
 .calc-key{padding:12px 0;font-size:17px;border:1px solid var(--border);border-radius:var(--radius-md,12px);background:var(--surface);color:var(--text);cursor:pointer;}
 .calc-key:active{opacity:.6;}
 .calc-eq{grid-column:span 4;background:var(--accent);color:#fff;font-weight:700;}
+
+/* 記帳摘要沿用一般卡片外觀（底色、框線、內距與 .card 一致） */
+.card.expense-summary-item { margin: 0; padding: 14px 16px; }

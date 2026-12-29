@@ -1,8 +1,8 @@
 // 記帳 UI：支出頁、分帳結算、匯率設定、支出表單、背景與幣別設定 modal。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, cssImageUrl } from "./html-utils.js?v=22p3";
-import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=22p3";
-import { computeSettlement, shareOf, expensesToCsv, CATEGORIES, categoryOf, summarizeByCategory } from "./expense-settlement.js?v=22p3";
+import { escapeHtml, cssImageUrl } from "./html-utils.js?v=22p4";
+import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=22p4";
+import { computeSettlement, shareOf, expensesToCsv, CATEGORIES, categoryOf, summarizeByCategory } from "./expense-settlement.js?v=22p4";
 
 export function createExpensesUi({ state, toast, openModal, closeModal, openConfirm, navigate, myMember, canViewContent, canManageExpense, fmtMoney, fmtCurrencyAmt, todayStr, tripCurrencies, tripFxRates, refreshFxRate, saveTripFxRate, addExpense, updateExpense, deleteExpense, updateTripBackground, updateTripCurrencies, updateTripBudget, canEditItinerary }) {
 function memberName(id) {
@@ -16,9 +16,12 @@ function budgetSection(fxRates) {
   const row = (label, value) => `<div class="balance-row"><span>${label}</span><span>${value}</span></div>`;
   const left = budget * 100 - total;
   return `<div class="section-title">分類與預算（台幣）</div>
+    ${total || budget || missing.length ? "" : `<div class="empty-hint">尚無支出</div>`}
+    ${total || budget || missing.length ? `<div class="card">` : ""}
     ${Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([k, v]) => row(CATEGORIES[k], `NT$${fmtMoney(Math.round(v))}（${Math.round((v / total) * 100)}%）`)).join("")}
     ${budget ? row(`預算 NT$${fmtMoney(budget * 100)}`, `${left < 0 ? "超支" : "剩餘"} NT$${fmtMoney(Math.round(Math.abs(left)))}`) : ""}
     ${missing.length ? `<p class="u-font-size-12px u-color-var-text-muted">尚缺匯率，未計入：${escapeHtml(missing.join("、"))}</p>` : ""}
+    ${total || budget || missing.length ? `</div>` : ""}
     ${canEditItinerary() ? `<button class="u-margin-bottom-12px secondary-btn full-width" id="set-budget-btn">設定預算</button>` : ""}`;
 }
 
@@ -96,7 +99,7 @@ function renderExpensesPage() {
 
     <div class="section-title">旅行支出摘要</div>
     <div class="expense-summary-grid">
-      ${Object.entries(state.expenses.filter((e) => e.kind !== "repayment").reduce((totals, e) => { const c = e.currency || "TWD"; totals[c] = (totals[c] || 0) + (Number(e.amountCents) || 0); return totals; }, {})).map(([currency, cents]) => `<div class="expense-summary-item"><span>${escapeHtml(currency)} 支出</span><strong>${fmtCurrencyAmt(cents, currency)}</strong></div>`).join("") || `<div class="expense-summary-item"><span>尚無支出</span><strong>—</strong></div>`}
+      ${Object.entries(state.expenses.filter((e) => e.kind !== "repayment").reduce((totals, e) => { const c = e.currency || "TWD"; totals[c] = (totals[c] || 0) + (Number(e.amountCents) || 0); return totals; }, {})).map(([currency, cents]) => `<div class="card expense-summary-item"><span>${escapeHtml(currency)} 支出</span><strong>${fmtCurrencyAmt(cents, currency)}</strong></div>`).join("") || `<div class="card expense-summary-item"><span>尚無支出</span><strong>—</strong></div>`}
     </div>
     ${budgetSection(fxRates)}
     <div class="section-title">消費明細</div>
