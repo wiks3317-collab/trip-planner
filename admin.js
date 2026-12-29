@@ -5,9 +5,9 @@
 // 例如 escapeHtml／renderBlockView，避免兩邊互相依賴）。
 // ============================================================
 
-import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p71";
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p71";
-import { resolveWishAuthorName } from "./member-name.js?v=21p71";
+import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=21p72";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p72";
+import { resolveWishAuthorName } from "./member-name.js?v=21p72";
 import {
   collection, doc, getDoc, getDocs, updateDoc, query, orderBy, serverTimestamp, writeBatch, runTransaction, limit, Timestamp,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";

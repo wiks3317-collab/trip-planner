@@ -1,9 +1,9 @@
 // 天數/景點 UI：確認框、時間欄位、天數與景點 modal、內容區塊編輯、景點頁、願望編輯。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p71";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p71";
-import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p71";
-import { resolveWishAuthorName } from "./member-name.js?v=21p71";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p72";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p72";
+import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p72";
+import { resolveWishAuthorName } from "./member-name.js?v=21p72";
 
 export function createSpotUi({ state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary, isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref, spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks, deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish, loadMoreWishes }) {
 function openConfirm(message, onConfirm) {
@@ -82,6 +82,7 @@ function renderEditDayMetaModal(day) {
   openModal("編輯本日資訊", `
     <div class="form-row"><label>標題</label><input type="text" id="day-title" value="${escapeHtml(day.title)}"></div>
     <div class="form-row"><label>日期</label><input type="date" id="day-date" value="${escapeHtml(day.date || "")}"></div>
+    <div class="form-row"><label>DAY 數字（可填 0、-1、+1，留空自動編號）</label><input type="text" id="day-num" value="${escapeHtml(day.dayNum ?? "")}" placeholder="自動"></div>
     <div class="form-actions">
       <button class="secondary-btn" id="day-cancel">取消</button>
       <button class="primary-btn" id="day-confirm">儲存</button>
@@ -92,7 +93,8 @@ function renderEditDayMetaModal(day) {
     const title = document.getElementById("day-title").value.trim();
     const date = document.getElementById("day-date").value;
     if (!title) return toast("請輸入標題");
-    await updateDayMeta(day.id, { title, date });
+    const dayNum = document.getElementById("day-num").value.trim();
+    await updateDayMeta(day.id, { title, date, dayNum: dayNum || null });
     closeModal();
   };
 }
