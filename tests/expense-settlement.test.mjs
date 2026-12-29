@@ -146,3 +146,14 @@ test("份數分帳與還款", async () => {
   const repay = { kind: "repayment", amountCents: 20000, currency: "TWD", payerId: "b", splitWith: ["a"] };
   assert.deepEqual(computeSettlement([meal, repay], members).transactions, []);
 });
+
+test("分類加總：換算匯率、排除還款、回報缺匯率", async () => {
+  const { summarizeByCategory } = await import("../expense-settlement.js");
+  const r = summarizeByCategory([
+    { amountCents: 1000, currency: "JPY", category: "food" },
+    { amountCents: 500 },
+    { amountCents: 900, kind: "repayment" },
+    { amountCents: 100, currency: "USD" },
+  ], { JPY: { rate: 0.2 } });
+  assert.deepEqual(r, { totals: { food: 200, other: 500 }, total: 700, missing: ["USD"] });
+});

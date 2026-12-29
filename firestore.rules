@@ -84,7 +84,7 @@ service cloud.firestore {
     // 行程主文件的已知欄位清單（對照 app.js createTrip／各 update 與 admin.js 匯入、停用、軟刪除）。
     function tripFields() {
       return ['name', 'members', 'ownerUid', 'access', 'authModelVersion', 'createdAt',
-        'currencies', 'fxRates', 'backgroundImageUrl', 'backgroundDim',
+        'currencies', 'fxRates', 'backgroundImageUrl', 'backgroundDim', 'budgetTWD',
         'disabled', 'disabledAt', 'disabledBy', 'disabledReason',
         'deleted', 'deletedAt', 'deletedBy', 'deletedReason',
         'importedAt', 'importedFrom'];
@@ -92,7 +92,8 @@ service cloud.firestore {
 
     // 行程選填欄位的型別／大小驗證（欄位不存在或為 null 放行，不影響既有行程）。
     function validTripOptional(data) {
-      return (!('currencies' in data) || data.currencies == null || (data.currencies is list && data.currencies.size() <= 20))
+      return (!('budgetTWD' in data) || data.budgetTWD == null || (data.budgetTWD is int && data.budgetTWD >= 0 && data.budgetTWD <= 1000000000))
+        && (!('currencies' in data) || data.currencies == null || (data.currencies is list && data.currencies.size() <= 20))
         && (!('fxRates' in data) || data.fxRates == null || (data.fxRates is map && data.fxRates.size() <= 20))
         && (!('backgroundImageUrl' in data) || data.backgroundImageUrl == null || (data.backgroundImageUrl is string && data.backgroundImageUrl.size() <= 2000))
         && (!('backgroundDim' in data) || data.backgroundDim == null || (data.backgroundDim is number && data.backgroundDim >= 0 && data.backgroundDim <= 100))
@@ -196,7 +197,7 @@ service cloud.firestore {
 
     // 記帳欄位清單（對照 expense-store.js 的 normalizeExpense + createdByUid/createdAt）。
     function expenseFields() {
-      return ['title', 'amountCents', 'currency', 'payerId', 'splitWith', 'date', 'note', 'createdByUid', 'createdAt', 'shares', 'kind'];
+      return ['title', 'amountCents', 'currency', 'payerId', 'splitWith', 'date', 'note', 'createdByUid', 'createdAt', 'shares', 'kind', 'category'];
     }
 
     function validExpense(data) {
@@ -220,6 +221,7 @@ service cloud.firestore {
         && data.date.size() <= 30
         && (!('note' in data) || (data.note is string && data.note.size() <= 2000))
         && (!('shares' in data) || (data.shares is map && data.shares.size() <= 100))
+        && (!('category' in data) || data.category in ['food', 'transport', 'lodging', 'ticket', 'shopping', 'other'])
         && (!('kind' in data) || data.kind == 'repayment')
         && data.createdByUid is string
         && data.createdByUid.size() <= 128
@@ -334,7 +336,7 @@ service cloud.firestore {
           && membershipUnchanged(tripId)
           // 編輯者只能改這些欄位（行程名稱、幣別、匯率、背景）；成員與權限只有統籌人能改。
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['name', 'currencies', 'fxRates', 'backgroundImageUrl', 'backgroundDim'])
+            .hasOnly(['name', 'currencies', 'fxRates', 'backgroundImageUrl', 'backgroundDim', 'budgetTWD'])
           && validTripOptional(request.resource.data)
         )
 
@@ -352,7 +354,7 @@ service cloud.firestore {
         || (
           isAdminEditor()
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['name', 'currencies', 'fxRates', 'backgroundImageUrl', 'backgroundDim'])
+            .hasOnly(['name', 'currencies', 'fxRates', 'backgroundImageUrl', 'backgroundDim', 'budgetTWD'])
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 200

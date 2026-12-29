@@ -30,6 +30,7 @@ export function createExpenseStore({ db, collection, doc, addDoc, updateDoc, del
     if (input.shares) {
       data.shares = Object.fromEntries(Object.entries(input.shares).filter(([id, n]) => splitWith.includes(id) && Number.isInteger(n) && n > 1 && n <= 99));
     }
+    if (input.category) data.category = String(input.category);
     if (input.kind === "repayment") data.kind = "repayment";
     return data;
   }

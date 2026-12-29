@@ -12,13 +12,31 @@ export function shareOf(expense, id) {
   return Number.isInteger(n) && n >= 1 && n <= 99 ? n : 1;
 }
 
+export const CATEGORIES = { food: "餐飲", transport: "交通", lodging: "住宿", ticket: "門票", shopping: "購物", other: "其他" };
+export const categoryOf = (e) => (Object.hasOwn(CATEGORIES, e?.category) ? e.category : "other");
+
+// 依分類加總（換算台幣，單位分）；缺匯率的幣別不計入並回報。
+export function summarizeByCategory(expenses, fxRates = {}) {
+  const totals = {}, missing = new Set();
+  let total = 0;
+  expenses.filter((e) => e.kind !== "repayment").forEach((e) => {
+    const currency = e.currency || "TWD";
+    const rate = currency === "TWD" ? 1 : Number(fxRates[currency]?.rate);
+    if (!(rate > 0)) return missing.add(currency);
+    const value = (Number(e.amountCents) || 0) * rate;
+    totals[categoryOf(e)] = (totals[categoryOf(e)] || 0) + value;
+    total += value;
+  });
+  return { totals, total, missing: [...missing] };
+}
+
 export function expensesToCsv(expenses, nameOf) {
   // 開頭是 = + - @ 的文字加上 '，避免試算表當成公式執行。
   const cell = (v) => `"${String(v ?? "").replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
-  const rows = [["日期", "類型", "項目", "幣別", "金額", "付款人", "分攤（份數）", "備註"]];
+  const rows = [["日期", "類型", "項目", "幣別", "金額", "付款人", "分攤（份數）", "備註", "分類"]];
   [...expenses].sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach((e) => {
     rows.push([e.date, e.kind === "repayment" ? "還款" : "消費", e.title, e.currency || "TWD", e.amountCents / 100,
-      nameOf(e.payerId), (e.splitWith || []).map((id) => `${nameOf(id)}×${shareOf(e, id)}`).join("、"), e.note]);
+      nameOf(e.payerId), (e.splitWith || []).map((id) => `${nameOf(id)}×${shareOf(e, id)}`).join("、"), e.note, e.kind === "repayment" ? "" : CATEGORIES[categoryOf(e)]]);
   });
   return "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
 }
