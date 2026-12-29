@@ -1,12 +1,12 @@
 // 交通時間 UI：路段計算、交通列渲染、方式/航班/設定 modal、拖曳排序、天數選擇器。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml } from "./html-utils.js?v=21p70";
-import { placeToFields } from "./place-utils.js?v=21p70";
+import { escapeHtml } from "./html-utils.js?v=21p71";
+import { placeToFields } from "./place-utils.js?v=21p71";
 import {
   TRAVEL_ENABLED, TRAVEL_MODES, DAY_MODE_KEYS, SEGMENT_MODE_KEYS, BETA_MODES, BEST_WALK_MAX_SEC,
   validMode, endpointFor, directionsLink, transitWhen, computeRoute, computeBest,
   fmtDuration, fmtDistance, friendlyApiError, placeTextSearch, parseMapUrlCoords,
-} from "./travel.js?v=21p70";
+} from "./travel.js?v=21p71";
 
 export function createTravelUi({ state, db, doc, writeBatch, toast, openModal, closeModal, canEditItinerary, isOffline, placeBias, renderAddDayModal, renderTripHome, selectDay, moveDay, updateDayMeta, updateSpotMeta }) {
 // v21p13：景點之間的交通時間（Google Routes API）
@@ -354,7 +354,7 @@ function renderDaySelector(container, day) {
     <div class="day-chip-row">
       ${state.days.map((d, i) => `
         <button class="day-chip ${d.id === state.currentDayId ? "active" : ""}"
-          data-day-chip="${escapeHtml(d.id)}">Day ${i + 1}</button>`).join("")}
+          data-day-chip="${escapeHtml(d.id)}">DAY ${i + 1}</button>`).join("")}
       ${canEditItinerary() ? `<button class="day-chip day-chip-add" id="day-chip-add">＋</button>` : ""}
       <button class="day-chip day-chip-more" id="day-chip-more" title="排序／管理天數">⋯</button>
     </div>
