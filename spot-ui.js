@@ -1,9 +1,9 @@
 // 天數/景點 UI：確認框、時間欄位、天數與景點 modal、內容區塊編輯、景點頁、願望編輯。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p69";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p69";
-import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p69";
-import { resolveWishAuthorName } from "./member-name.js?v=21p69";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p70";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p70";
+import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p70";
+import { resolveWishAuthorName } from "./member-name.js?v=21p70";
 
 export function createSpotUi({ state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary, isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref, spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks, deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish, loadMoreWishes }) {
 function openConfirm(message, onConfirm) {
@@ -32,7 +32,10 @@ function timeFieldHtml(id, value) {
       const v = String(i).padStart(2, "0");
       return `<option value="${v}"${v === hh ? " selected" : ""}>${v}</option>`;
     })).join("");
-  const minOpts = Array.from({ length: 60 }, (_, i) => {
+  const minVals = Array.from({ length: 12 }, (_, i) => i * 5);
+  if (m && !minVals.includes(parseInt(mm, 10))) minVals.push(parseInt(mm, 10));
+  minVals.sort((a, b) => a - b);
+  const minOpts = minVals.map((i) => {
     const v = String(i).padStart(2, "0");
     return `<option value="${v}"${v === mm ? " selected" : ""}>${v}</option>`;
   }).join("");
