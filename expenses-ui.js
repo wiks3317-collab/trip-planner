@@ -1,8 +1,8 @@
 // 記帳 UI：支出頁、分帳結算、匯率設定、支出表單、背景與幣別設定 modal。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, cssImageUrl } from "./html-utils.js?v=22p5";
-import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=22p5";
-import { computeSettlement, shareOf, expensesToCsv, CATEGORIES, categoryOf, summarizeByCategory } from "./expense-settlement.js?v=22p5";
+import { escapeHtml, cssImageUrl } from "./html-utils.js?v=22p6";
+import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=22p6";
+import { computeSettlement, shareOf, expensesToCsv, CATEGORIES, categoryOf, summarizeByCategory } from "./expense-settlement.js?v=22p6";
 
 export function createExpensesUi({ state, toast, openModal, closeModal, openConfirm, navigate, myMember, canViewContent, canManageExpense, fmtMoney, fmtCurrencyAmt, todayStr, tripCurrencies, tripFxRates, refreshFxRate, saveTripFxRate, addExpense, updateExpense, deleteExpense, updateTripBackground, updateTripCurrencies, updateTripBudget, canEditItinerary }) {
 function memberName(id) {
@@ -15,13 +15,17 @@ function budgetSection(fxRates) {
   const budget = Number(state.trip.budgetTWD) || 0;
   const row = (label, value) => `<div class="balance-row"><span>${label}</span><span>${value}</span></div>`;
   const left = budget * 100 - total;
-  return `<div class="section-title">分類與預算（台幣）</div>
-    ${total || budget || missing.length ? "" : `<div class="empty-hint">尚無支出</div>`}
-    ${total || budget || missing.length ? `<div class="card">` : ""}
-    ${Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([k, v]) => row(CATEGORIES[k], `NT$${fmtMoney(Math.round(v))}（${Math.round((v / total) * 100)}%）`)).join("")}
-    ${budget ? row(`預算 NT$${fmtMoney(budget * 100)}`, `${left < 0 ? "超支" : "剩餘"} NT$${fmtMoney(Math.round(Math.abs(left)))}`) : ""}
-    ${missing.length ? `<p class="u-font-size-12px u-color-var-text-muted">尚缺匯率，未計入：${escapeHtml(missing.join("、"))}</p>` : ""}
-    ${total || budget || missing.length ? `</div>` : ""}
+  // 各幣別支出、分類占比、預算全部放在同一個方框；方框的下邊距固定按鈕上方的留空。
+  const byCurrency = state.expenses.filter((e) => e.kind !== "repayment").reduce((sum, e) => { const c = e.currency || "TWD"; sum[c] = (sum[c] || 0) + (Number(e.amountCents) || 0); return sum; }, {});
+  const currencyRows = Object.entries(byCurrency).map(([c, cents]) => row(`${escapeHtml(c)} 支出`, `<strong>${fmtCurrencyAmt(cents, c)}</strong>`)).join("");
+  const categoryRows = Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([k, v]) => row(CATEGORIES[k], `NT$${fmtMoney(Math.round(v))}（${Math.round((v / total) * 100)}%）`)).join("");
+  return `<div class="section-title">旅行支出摘要</div>
+    <div class="card">
+      ${currencyRows || row("尚無支出", "—")}
+      ${categoryRows ? `<div class="u-margin-top-12px u-font-size-13px u-color-var-text-muted">分類（台幣）</div>${categoryRows}` : ""}
+      ${budget ? row(`預算 NT$${fmtMoney(budget * 100)}`, `${left < 0 ? "超支" : "剩餘"} NT$${fmtMoney(Math.round(Math.abs(left)))}`) : ""}
+      ${missing.length ? `<p class="u-font-size-12px u-color-var-text-muted">尚缺匯率，未計入：${escapeHtml(missing.join("、"))}</p>` : ""}
+    </div>
     ${canEditItinerary() ? `<button class="u-margin-bottom-12px primary-btn full-width" id="set-budget-btn">設定預算</button>` : ""}`;
 }
 
@@ -97,10 +101,6 @@ function renderExpensesPage() {
       <button class="u-margin-top-12px primary-btn full-width" id="open-settlement-btn">🧮 結算（查看建議轉帳方式）</button>
     </div>
 
-    <div class="section-title">旅行支出摘要</div>
-    <div class="expense-summary-grid">
-      ${Object.entries(state.expenses.filter((e) => e.kind !== "repayment").reduce((totals, e) => { const c = e.currency || "TWD"; totals[c] = (totals[c] || 0) + (Number(e.amountCents) || 0); return totals; }, {})).map(([currency, cents]) => `<div class="card expense-summary-item"><span>${escapeHtml(currency)} 支出</span><strong>${fmtCurrencyAmt(cents, currency)}</strong></div>`).join("") || `<div class="card expense-summary-item"><span>尚無支出</span><strong>—</strong></div>`}
-    </div>
     ${budgetSection(fxRates)}
     <div class="section-title">消費明細</div>
     ${state.expenses.length ? `<button class="u-margin-bottom-12px secondary-btn full-width" id="export-csv-btn">匯出 CSV</button>` : ""}

@@ -1,5 +1,5 @@
 // 成員儲存時的存取權計畫（純計算）：決定哪些認領綁定與 Gmail 指派要撤銷。
-import { memberEmailsOf } from "./member-name.js?v=22p5";
+import { memberEmailsOf } from "./member-name.js?v=22p6";
 
 const uidsOf = (m) => [...new Set([...(Array.isArray(m?.uids) ? m.uids : []), m?.uid].filter(Boolean))];
 

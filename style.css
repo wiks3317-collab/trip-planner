@@ -1473,6 +1473,3 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
 .calc-key{padding:12px 0;font-size:17px;border:1px solid var(--border);border-radius:var(--radius-md,12px);background:var(--surface);color:var(--text);cursor:pointer;}
 .calc-key:active{opacity:.6;}
 .calc-eq{grid-column:span 4;background:var(--accent);color:#fff;font-weight:700;}
-
-/* 記帳摘要沿用一般卡片外觀（底色、框線、內距與 .card 一致） */
-.card.expense-summary-item { margin: 0; padding: 14px 16px; }
