@@ -5,9 +5,9 @@
 // 例如 escapeHtml／renderBlockView，避免兩邊互相依賴）。
 // ============================================================
 
-import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=22p0";
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=22p0";
-import { resolveWishAuthorName } from "./member-name.js?v=22p0";
+import { db, auth, adminSignIn, adminReauthenticate, adminSignOut, onAuthStateChanged } from "./admin-firebase-config.js?v=22p1";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=22p1";
+import { resolveWishAuthorName } from "./member-name.js?v=22p1";
 import {
   collection, doc, getDoc, getDocs, updateDoc, query, orderBy, serverTimestamp, writeBatch, runTransaction, limit, Timestamp,
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -639,7 +639,7 @@ async function showTripDetail(tripId) {
                   <td data-label="項目">${escapeHtml(e.title || "")}</td>
                   <td data-label="金額">${fmtMoney(e.amountCents)} ${escapeHtml(e.currency || "")}</td>
                   <td data-label="付款人">${escapeHtml(memberNameById[e.payerId] || e.payerId || "")}</td>
-                  <td data-label="分攤對象">${(e.splitWith || []).map((id) => escapeHtml(memberNameById[id] || id)).join("、")}</td>
+                  <td data-label="分攤對象">${(e.splitWith || []).map((id) => escapeHtml(memberNameById[id] || id) + (e.shares?.[id] > 1 ? `×${Number(e.shares[id])}` : "")).join("、")}</td>
                   <td data-label="備註">${escapeHtml(e.note || "")}</td>
                   ${adminCanEdit ? `<td data-label="操作">${btn("exp-del", "刪除", { exp: e.id }, true)}</td>` : ""}
                 </tr>

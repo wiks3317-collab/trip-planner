@@ -1,8 +1,8 @@
 // 記帳 UI：支出頁、分帳結算、匯率設定、支出表單、背景與幣別設定 modal。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, cssImageUrl } from "./html-utils.js?v=22p0";
-import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=22p0";
-import { computeSettlement } from "./expense-settlement.js?v=22p0";
+import { escapeHtml, cssImageUrl } from "./html-utils.js?v=22p1";
+import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=22p1";
+import { computeSettlement, shareOf, expensesToCsv } from "./expense-settlement.js?v=22p1";
 
 export function createExpensesUi({ state, toast, openModal, closeModal, openConfirm, navigate, myMember, canViewContent, canManageExpense, fmtMoney, fmtCurrencyAmt, todayStr, tripCurrencies, tripFxRates, refreshFxRate, saveTripFxRate, addExpense, updateExpense, deleteExpense, updateTripBackground, updateTripCurrencies }) {
 function memberName(id) {
@@ -70,16 +70,17 @@ function renderExpensesPage() {
 
     <div class="section-title">旅行支出摘要</div>
     <div class="expense-summary-grid">
-      ${Object.entries(state.expenses.reduce((totals, e) => { const c = e.currency || "TWD"; totals[c] = (totals[c] || 0) + (Number(e.amountCents) || 0); return totals; }, {})).map(([currency, cents]) => `<div class="expense-summary-item"><span>${escapeHtml(currency)} 支出</span><strong>${fmtCurrencyAmt(cents, currency)}</strong></div>`).join("") || `<div class="expense-summary-item"><span>尚無支出</span><strong>—</strong></div>`}
+      ${Object.entries(state.expenses.filter((e) => e.kind !== "repayment").reduce((totals, e) => { const c = e.currency || "TWD"; totals[c] = (totals[c] || 0) + (Number(e.amountCents) || 0); return totals; }, {})).map(([currency, cents]) => `<div class="expense-summary-item"><span>${escapeHtml(currency)} 支出</span><strong>${fmtCurrencyAmt(cents, currency)}</strong></div>`).join("") || `<div class="expense-summary-item"><span>尚無支出</span><strong>—</strong></div>`}
     </div>
     <div class="section-title">消費明細</div>
+    ${state.expenses.length ? `<button class="u-margin-bottom-12px secondary-btn full-width" id="export-csv-btn">匯出 CSV</button>` : ""}
     ${canViewContent() ? `<button class="u-margin-bottom-12px primary-btn full-width" id="add-expense-btn">＋ 新增一筆消費</button>` : ""}
     <div id="expense-list">
       ${dateKeys.length ? dateKeys.map((dk) => {
         const items = byDate[dk];
         // 依幣別分別列小計（不同幣別不會混加）
         const subtotalByCurrency = {};
-        items.forEach((e) => {
+        items.filter((e) => e.kind !== "repayment").forEach((e) => {
           const c = e.currency || "TWD";
           subtotalByCurrency[c] = (subtotalByCurrency[c] || 0) + e.amountCents;
         });
@@ -106,7 +107,7 @@ function renderExpensesPage() {
                   : `<div class="expense-fx expense-fx-missing">尚未取得 ${escapeHtml(currency)} 匯率，還沒換算成台幣</div>`
                 ) : ""}
                 <div class="expense-meta">
-                  ${escapeHtml(memberName(e.payerId))} 先付款，由 ${e.splitWith.map(memberName).map(escapeHtml).join("、")} 分攤
+                  ${escapeHtml(memberName(e.payerId))} 先付款，由 ${e.splitWith.map((id) => escapeHtml(memberName(id)) + (shareOf(e, id) > 1 ? `×${shareOf(e, id)}` : "")).join("、")} ${e.kind === "repayment" ? "收款（還款）" : "分攤"}
                   ${e.note ? ` · ${escapeHtml(e.note)}` : ""}
                 </div>
                 ${canManageExpense(e) ? `<div class="u-margin-top-6px u-display-flex u-gap-6px">
@@ -124,6 +125,13 @@ function renderExpensesPage() {
 
   document.getElementById("tab-itinerary").onclick = () => navigate(`#/trip/${state.tripId}${state.currentDayId ? "/day/" + state.currentDayId : ""}`);
   document.getElementById("tab-expenses").onclick = () => {};
+  const exportBtn = document.getElementById("export-csv-btn");
+  if (exportBtn) exportBtn.onclick = () => {
+    const url = URL.createObjectURL(new Blob([expensesToCsv(state.expenses, memberName)], { type: "text/csv;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `記帳-${todayStr()}.csv` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const addExpenseBtn = document.getElementById("add-expense-btn");
   if (addExpenseBtn) addExpenseBtn.addEventListener("click", () => renderExpenseFormModal(null));
   document.getElementById("open-settlement-btn").addEventListener("click", () => renderSettlementModal(transactions));
@@ -152,10 +160,11 @@ function renderExpensesPage() {
 function renderSettlementModal(transactions) {
   openModal("結算：建議轉帳方式", `
     <p class="u-font-size-13px u-color-var-text-muted u-margin-top-0">已自動精簡成最少的轉帳筆數。</p>
-    ${transactions.length ? transactions.map((t) => `
+    ${transactions.length ? transactions.map((t, i) => `
       <div class="balance-row">
         <span>${escapeHtml(memberName(t.from))} <span class="settle-arrow">→</span> ${escapeHtml(memberName(t.to))}</span>
         <span class="u-font-weight-700">NT$${fmtMoney(t.amountCents)}</span>
+        ${canViewContent() ? `<button class="secondary-btn small-btn repay-btn" data-i="${i}">已還款</button>` : ""}
       </div>
     `).join("") : `<div class="empty-hint">目前帳務已結清 🎉</div>`}
     <div class="form-actions">
@@ -163,6 +172,21 @@ function renderSettlementModal(transactions) {
     </div>
   `);
   document.getElementById("settlement-close-btn").onclick = closeModal;
+  document.querySelectorAll(".repay-btn").forEach((btn) => {
+    btn.onclick = () => {
+      const t = transactions[Number(btn.dataset.i)];
+      // openConfirm 的按鈕固定是「確定刪除」，還款另開自己的確認框。
+      openModal("確認還款", `
+        <p>${escapeHtml(memberName(t.from))} 已還給 ${escapeHtml(memberName(t.to))} NT$${fmtMoney(t.amountCents)}？</p>
+        <div class="form-actions"><button class="secondary-btn" id="repay-cancel">取消</button><button class="primary-btn" id="repay-ok">確認已還款</button></div>
+      `);
+      document.getElementById("repay-cancel").onclick = closeModal;
+      document.getElementById("repay-ok").onclick = async () => {
+        closeModal();
+        await addExpense({ title: "還款", kind: "repayment", amountCents: t.amountCents, currency: "TWD", payerId: t.from, splitWith: [t.to], date: todayStr(), note: "" });
+      };
+    };
+  });
 }
 
 function renderFxRateSettingModal(currency) {
@@ -258,6 +282,7 @@ function renderExpenseFormModal(existing) {
   const multiCurrency = currencies.length > 1;
   const isEdit = !!existing;
   let splitWith = existing ? [...existing.splitWith] : members.map((m) => m.id); // 預設全員分攤
+  const shares = { ...(existing?.shares || {}) };
 
   openModal(isEdit ? "編輯消費" : "新增消費", `
     <div class="form-row"><label>項目名稱</label><input type="text" id="exp-title" placeholder="例如：午餐" value="${isEdit ? escapeHtml(existing.title) : ""}"></div>
@@ -299,6 +324,7 @@ function renderExpenseFormModal(existing) {
         ${members.map((m) => `<div class="checkbox-chip ${splitWith.includes(m.id) ? "checked" : ""}" data-id="${escapeHtml(m.id)}">${escapeHtml(m.name)}</div>`).join("")}
       </div>
     </div>
+    <div class="form-row"><label>份數（預設每人 1 份）</label><div id="share-list"></div></div>
     <div class="form-row"><label>日期</label><input type="date" id="exp-date" value="${isEdit ? escapeHtml(existing.date) : todayStr()}"></div>
     <div class="form-row"><label>備註（選填）</label><input type="text" id="exp-note" value="${isEdit ? escapeHtml(existing.note || "") : ""}"></div>
     <div class="form-actions">
@@ -307,6 +333,22 @@ function renderExpenseFormModal(existing) {
       <button class="primary-btn" id="exp-confirm">${isEdit ? "儲存" : "新增"}</button>
     </div>
   `);
+
+  const renderShares = () => {
+    const box = document.getElementById("share-list");
+    box.innerHTML = splitWith.map((id) => `<div class="balance-row"><span>${escapeHtml(memberName(id))}</span><span>
+      <button type="button" class="secondary-btn small-btn" data-id="${escapeHtml(id)}" data-step="-1">－</button>
+      <b>${shareOf({ shares }, id)}</b> 份
+      <button type="button" class="secondary-btn small-btn" data-id="${escapeHtml(id)}" data-step="1">＋</button></span></div>`).join("");
+    box.querySelectorAll("[data-step]").forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.id;
+        shares[id] = Math.min(99, Math.max(1, shareOf({ shares }, id) + Number(b.dataset.step)));
+        renderShares();
+      };
+    });
+  };
+  renderShares();
 
   document.querySelectorAll("#split-group .checkbox-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -319,6 +361,7 @@ function renderExpenseFormModal(existing) {
         splitWith.push(id);
         chip.classList.add("checked");
       }
+      renderShares();
     });
   });
 
@@ -386,11 +429,12 @@ function renderExpenseFormModal(existing) {
 
     const amountCents = Math.round(amount * 100);
     closeModal();
+    const extra = existing?.shares || splitWith.some((id) => shareOf({ shares }, id) > 1) ? { shares } : {};
 
     if (isEdit) {
-      await updateExpense(existing.id, { title, amountCents, currency, payerId, splitWith, date, note });
+      await updateExpense(existing.id, { title, amountCents, currency, payerId, splitWith, date, note, ...extra });
     } else {
-      await addExpense({ title, amountCents, currency, payerId, splitWith, date, note });
+      await addExpense({ title, amountCents, currency, payerId, splitWith, date, note, ...extra });
     }
 
     // 如果是這趟行程第一次用到這個幣別，順手先查一次匯率（失敗也沒關係，結算頁隨時可以再查／手動輸入）

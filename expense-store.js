@@ -25,7 +25,13 @@ export function createExpenseStore({ db, collection, doc, addDoc, updateDoc, del
     if (!payerId) throw new TypeError("請選擇付款成員");
     if (!splitWith.length) throw new TypeError("請至少選擇一位分帳成員");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00`))) throw new TypeError("日期格式不正確");
-    return { title, amountCents, currency, payerId, splitWith, date, note: String(input.note ?? "").trim() };
+    const data = { title, amountCents, currency, payerId, splitWith, date, note: String(input.note ?? "").trim() };
+    // 只有呼叫端有傳才寫入，平均分攤的舊格式維持不變。
+    if (input.shares) {
+      data.shares = Object.fromEntries(Object.entries(input.shares).filter(([id, n]) => splitWith.includes(id) && Number.isInteger(n) && n > 1 && n <= 99));
+    }
+    if (input.kind === "repayment") data.kind = "repayment";
+    return data;
   }
 
   async function create(tripId, input, uid) {

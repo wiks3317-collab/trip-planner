@@ -6,6 +6,23 @@ function validAmount(value) {
   return Number.isFinite(amount) && amount >= 0 ? amount : 0;
 }
 
+// 某成員在這筆消費佔幾份；沒設定或不合法一律 1 份（舊資料即平均分攤）。
+export function shareOf(expense, id) {
+  const n = Number(expense?.shares?.[id]);
+  return Number.isInteger(n) && n >= 1 && n <= 99 ? n : 1;
+}
+
+export function expensesToCsv(expenses, nameOf) {
+  // 開頭是 = + - @ 的文字加上 '，避免試算表當成公式執行。
+  const cell = (v) => `"${String(v ?? "").replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
+  const rows = [["日期", "類型", "項目", "幣別", "金額", "付款人", "分攤（份數）", "備註"]];
+  [...expenses].sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach((e) => {
+    rows.push([e.date, e.kind === "repayment" ? "還款" : "消費", e.title, e.currency || "TWD", e.amountCents / 100,
+      nameOf(e.payerId), (e.splitWith || []).map((id) => `${nameOf(id)}×${shareOf(e, id)}`).join("、"), e.note]);
+  });
+  return "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
+}
+
 // 先按幣別分開計算每位成員的淨額，金額單位為「分」。
 export function computeBalancesByCurrency(expenses = [], members = []) {
   const byCurrency = Object.create(null);
@@ -23,10 +40,11 @@ export function computeBalancesByCurrency(expenses = [], members = []) {
     memberIds.forEach((id) => { if (!(id in balance)) balance[id] = 0; });
     if (!(payerId in balance)) balance[payerId] = 0;
     balance[payerId] += amount;
-    const share = amount / splitWith.length;
-    splitWith.forEach((id) => {
+    const weights = splitWith.map((id) => shareOf(expense, id));
+    const total = weights.reduce((a, b) => a + b, 0);
+    splitWith.forEach((id, i) => {
       if (!(id in balance)) balance[id] = 0;
-      balance[id] -= share;
+      balance[id] -= (amount * weights[i]) / total;
     });
   });
   return byCurrency;

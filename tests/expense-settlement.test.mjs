@@ -137,3 +137,12 @@ test("computeBalancesByCurrency：各幣別分開、成員預設 0", () => {
   assert.equal(r.TWD.a, 2000); assert.equal(r.TWD.b, -1000); assert.equal(r.TWD.c, -1000);
   assert.equal(r.JPY.a, -1000); assert.equal(r.JPY.b, 1000); assert.equal(r.JPY.c, 0);
 });
+
+test("份數分帳與還款", async () => {
+  const { computeSettlement } = await import("../expense-settlement.js");
+  const members = [{ id: "a" }, { id: "b" }];
+  const meal = { amountCents: 30000, currency: "TWD", payerId: "a", splitWith: ["a", "b"], shares: { b: 2 } };
+  assert.equal(computeSettlement([meal], members).balanceTWD.b, -20000);
+  const repay = { kind: "repayment", amountCents: 20000, currency: "TWD", payerId: "b", splitWith: ["a"] };
+  assert.deepEqual(computeSettlement([meal, repay], members).transactions, []);
+});

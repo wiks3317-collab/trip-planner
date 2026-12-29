@@ -196,7 +196,7 @@ service cloud.firestore {
 
     // 記帳欄位清單（對照 expense-store.js 的 normalizeExpense + createdByUid/createdAt）。
     function expenseFields() {
-      return ['title', 'amountCents', 'currency', 'payerId', 'splitWith', 'date', 'note', 'createdByUid', 'createdAt'];
+      return ['title', 'amountCents', 'currency', 'payerId', 'splitWith', 'date', 'note', 'createdByUid', 'createdAt', 'shares', 'kind'];
     }
 
     function validExpense(data) {
@@ -219,6 +219,8 @@ service cloud.firestore {
         && data.date.size() > 0
         && data.date.size() <= 30
         && (!('note' in data) || (data.note is string && data.note.size() <= 2000))
+        && (!('shares' in data) || (data.shares is map && data.shares.size() <= 100))
+        && (!('kind' in data) || data.kind == 'repayment')
         && data.createdByUid is string
         && data.createdByUid.size() <= 128
         && (!('createdAt' in data) || data.createdAt is timestamp);
