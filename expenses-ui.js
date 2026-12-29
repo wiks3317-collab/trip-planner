@@ -1,8 +1,8 @@
 // 記帳 UI：支出頁、分帳結算、匯率設定、支出表單、背景與幣別設定 modal。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, cssImageUrl } from "./html-utils.js?v=22p4";
-import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=22p4";
-import { computeSettlement, shareOf, expensesToCsv, CATEGORIES, categoryOf, summarizeByCategory } from "./expense-settlement.js?v=22p4";
+import { escapeHtml, cssImageUrl } from "./html-utils.js?v=22p5";
+import { CURRENCY_OPTIONS, currencyLabel } from "./currency.js?v=22p5";
+import { computeSettlement, shareOf, expensesToCsv, CATEGORIES, categoryOf, summarizeByCategory } from "./expense-settlement.js?v=22p5";
 
 export function createExpensesUi({ state, toast, openModal, closeModal, openConfirm, navigate, myMember, canViewContent, canManageExpense, fmtMoney, fmtCurrencyAmt, todayStr, tripCurrencies, tripFxRates, refreshFxRate, saveTripFxRate, addExpense, updateExpense, deleteExpense, updateTripBackground, updateTripCurrencies, updateTripBudget, canEditItinerary }) {
 function memberName(id) {
@@ -22,7 +22,7 @@ function budgetSection(fxRates) {
     ${budget ? row(`預算 NT$${fmtMoney(budget * 100)}`, `${left < 0 ? "超支" : "剩餘"} NT$${fmtMoney(Math.round(Math.abs(left)))}`) : ""}
     ${missing.length ? `<p class="u-font-size-12px u-color-var-text-muted">尚缺匯率，未計入：${escapeHtml(missing.join("、"))}</p>` : ""}
     ${total || budget || missing.length ? `</div>` : ""}
-    ${canEditItinerary() ? `<button class="u-margin-bottom-12px secondary-btn full-width" id="set-budget-btn">設定預算</button>` : ""}`;
+    ${canEditItinerary() ? `<button class="u-margin-bottom-12px primary-btn full-width" id="set-budget-btn">設定預算</button>` : ""}`;
 }
 
 function renderBudgetModal() {
