@@ -1,9 +1,9 @@
 // 天數/景點 UI：確認框、時間欄位、天數與景點 modal、內容區塊編輯、景點頁、願望編輯。
 // 自 app.js 拆出，依賴由 app.js 注入。
-import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p68";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=21p68";
-import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p68";
-import { resolveWishAuthorName } from "./member-name.js?v=21p68";
+import { escapeHtml, safeMediaUrl } from "./html-utils.js?v=21p69";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=21p69";
+import { TRAVEL_ENABLED, mountPlacePicker } from "./travel.js?v=21p69";
+import { resolveWishAuthorName } from "./member-name.js?v=21p69";
 
 export function createSpotUi({ state, toast, openModal, closeModal, closeSpotPanel, navigate, canEditItinerary, isOwner, myMember, fmtDateTime, ensureCacheComplete, placeBias, resolveMapHref, spotMapViewHref, createDay, updateDayMeta, createSpot, updateSpotMeta, updateSpotBlocks, deleteSpot, copySpotToDay, moveSpotToDay, addWish, updateWish, deleteWish, loadMoreWishes }) {
 function openConfirm(message, onConfirm) {
@@ -484,7 +484,7 @@ function renderEditWishModal(dayId, spotId, wish) {
 
 function renderSpotDayPickerModal(sourceDayId, spot, mode) {
   const isMove = mode === "move";
-  const otherDays = state.days.filter((d) => d.id !== sourceDayId);
+  const otherDays = isMove ? state.days.filter((d) => d.id !== sourceDayId) : state.days;
   const sameDay = state.days.find((d) => d.id === sourceDayId);
   const dayRow = (d) => `
     <div class="u-cursor-pointer card spot-item" data-pick-dayid="${escapeHtml(d.id)}">
@@ -499,7 +499,7 @@ function renderSpotDayPickerModal(sourceDayId, spot, mode) {
     </p>
     <div class="u-display-flex u-flex-direction-column u-gap-8px u-max-height-50vh u-overflow-y-auto">
       ${otherDays.length ? otherDays.map(dayRow).join("") : `<div class="empty-hint">目前沒有其他天數可以${isMove ? "搬" : "複製"}過去</div>`}
-      ${(!isMove && sameDay) ? `<div class="u-border-top-1px-solid-var-border u-margin-top-4px u-padding-top-8px">${dayRow(sameDay)}<div class="u-font-size-12px u-color-var-text-muted u-margin-top-4px-2">↑ 複製一份到同一天（例如同一個地方要去兩次）</div></div>` : ""}
+      ${(!isMove && sameDay) ? `<div class="u-font-size-12px u-color-var-text-muted">同一天也可以複製一份（例如同一個地方要去兩次），照天數順序排在上面。</div>` : ""}
     </div>
     <div class="form-actions">
       <button class="secondary-btn" id="spot-daypicker-cancel">取消</button>
