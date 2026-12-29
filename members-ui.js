@@ -563,7 +563,7 @@ function renderManageMembersModal() {
     const highRisk = baseMembers.some((b) => !cleaned.some((m) => m.id === b.id))
       || cleaned.some((m) => {
         const b = baseById.get(m.id);
-        if (!b) return false;
+        if (!b) return (m.emails || []).length > 0; // 新指派 Gmail 也需重新驗證
         return m.permission !== b.permission
           || memberUids(b).some((u) => !memberUids(m).includes(u))
           || JSON.stringify(m.emails || []) !== JSON.stringify(b.emails || []);

@@ -372,7 +372,9 @@ service cloud.firestore {
           signedIn()
           && tripActive(tripId)
           && 'email' in request.auth.token
+          && request.auth.token.email_verified == true
           && exists(/databases/$(database)/documents/trips/$(tripId)/emailInvites/$(request.auth.token.email.lower()))
+          && get(/databases/$(database)/documents/trips/$(tripId)/emailInvites/$(request.auth.token.email.lower())).data.get('claimedBy', request.auth.uid) == request.auth.uid
           && get(/databases/$(database)/documents/trips/$(tripId)/emailInvites/$(request.auth.token.email.lower())).data.permission in ['editor', 'viewer']
           && !(request.auth.uid in resource.data.access)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['access'])
@@ -529,6 +531,7 @@ service cloud.firestore {
         allow create: if signedIn()
           && bindingUid == request.auth.uid
           && 'email' in request.auth.token
+          && request.auth.token.email_verified == true
           && request.resource.data.keys().hasOnly(['memberId', 'email', 'claimedAt'])
           && request.resource.data.email == request.auth.token.email.lower()
           && exists(/databases/$(database)/documents/trips/$(tripId)/emailInvites/$(request.auth.token.email.lower()))
