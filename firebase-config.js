@@ -27,7 +27,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=22p6"; // 設定值集中在 firebase-options.js
+import { firebaseConfig, appCheckSiteKey } from "./firebase-options.js?v=22p7"; // 設定值集中在 firebase-options.js
 
 const app = initializeApp(firebaseConfig);
 
@@ -69,8 +69,7 @@ export const authReady = new Promise((res) => (authReadyResolve = (value) => {
   res(value);
 }));
 
-// iOS PWA（加到主畫面的 standalone 模式）popup 常被擋或跳到 Safari 且狀態不回傳，
-// 因此 standalone 時改用 redirect 流程；回到頁面後在這裡取回結果。
+// 舊版 redirect 流程的結果取回（目前登入一律用 popup，保留相容）。
 // 匿名身份 link 時若 Google 帳號已綁過別的 UID，getRedirectResult 會丟
 // credential-already-in-use，這時比照 popup 流程改登入既有帳號，
 // 並把舊匿名 UID 存進 localStorage 供畫面提示（與 popup 流程的 previousUid 相同用途）。
@@ -127,13 +126,8 @@ googleProvider.setCustomParameters({ prompt: "select_account" });
 //    並回傳 previousUid（舊匿名 UID），讓畫面提示使用者。
 export async function googleSignIn() {
   const cur = auth.currentUser;
-  if (isStandalonePwa()) {
-    // redirect 會離開頁面，函式不會 resolve 回結果；回來後由上方 getRedirectResult 處理，
-    // authReady 會等它完成才 resolve，畫面自然進入登入後狀態。
-    if (cur && cur.isAnonymous) await linkWithRedirect(cur, googleProvider);
-    else await signInWithRedirect(auth, googleProvider);
-    return { user: null, linked: false, previousUid: null, redirecting: true };
-  }
+  // PWA standalone 也用 popup：redirect 跳去 authDomain 再回來時，
+  // iOS 會把 PWA 與 Safari 的儲存隔離，登入結果遺失（LifeHub 用 popup 實測正常）。
   if (cur && cur.isAnonymous) {
     try {
       const r = await linkWithPopup(cur, googleProvider);
@@ -184,12 +178,6 @@ export async function reauthenticateGoogle() {
   const provider = new GoogleAuthProvider();
   // login_hint 讓 Google 預選目前帳號；reauthenticate 本身也會擋下換帳號。
   if (cur.email) provider.setCustomParameters({ login_hint: cur.email });
-  if (isStandalonePwa()) {
-    // standalone PWA popup 不可靠，改走 redirect；頁面會離開，操作不會自動續行，
-    // 回來後請重新執行一次（auth_time 已刷新，屆時不會再要求驗證）。
-    await reauthenticateWithRedirect(cur, provider);
-    return { redirecting: true };
-  }
   const r = await reauthenticateWithPopup(cur, provider);
   if (r.user.uid !== cur.uid) throw new Error("重新驗證的帳號與目前登入身份不同，已取消操作");
   // 強制刷新 ID token，讓 Firestore Rules 立刻看到新的 auth_time。
