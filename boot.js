@@ -66,18 +66,18 @@ if (window.top !== window.self) {
       // PWA（加入主畫面）沒有瀏覽器重新整理按鈕，補一顆浮動重新整理
       if (window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) {
         var reloadBtn = document.createElement("button");
-        reloadBtn.textContent = "↻";
+        reloadBtn.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
         reloadBtn.title = "重新整理";
         reloadBtn.style.cssText = "position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));"
           + "width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.15);"
-          + "background:rgba(255,255,255,.92);font-size:22px;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2);";
+          + "background:rgba(255,255,255,.92);color:#333;display:grid;place-items:center;padding:0;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2);";
         reloadBtn.addEventListener("click", function () { location.reload(); });
         document.body.appendChild(reloadBtn);
         // 編輯視窗開啟時先藏起來，避免跟儲存按鈕重疊（小螢幕）
         var overlay = document.getElementById("modal-overlay");
         if (overlay && window.MutationObserver) {
           var syncBtn = function () {
-            reloadBtn.style.display = overlay.classList.contains("hidden") ? "" : "none";
+            reloadBtn.style.display = overlay.classList.contains("hidden") ? "grid" : "none";
           };
           new MutationObserver(syncBtn).observe(overlay, { attributes: true, attributeFilter: ["class"] });
           syncBtn();
@@ -85,7 +85,7 @@ if (window.top !== window.self) {
       }
 
       var moduleSettled = false;
-      import("./app.js?v=22p8").then(function () {
+      import("./app.js?v=22p9").then(function () {
         moduleSettled = true;
         appLoaded = true;
       }).catch(function (err) {
@@ -123,7 +123,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
       container.appendChild(el);
       setTimeout(function () { el.remove(); }, 15000);
     });
-    navigator.serviceWorker.register("sw.js?v=22p8", { updateViaCache: "none" }).then(function (reg) {
+    navigator.serviceWorker.register("sw.js?v=22p9", { updateViaCache: "none" }).then(function (reg) {
       // PWA 從背景切回前景時主動檢查新版，不必等瀏覽器自己的排程
       reg.update().catch(function () {});
       document.addEventListener("visibilitychange", function () {
