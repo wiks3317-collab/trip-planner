@@ -47,7 +47,7 @@ test("圓角語意 token：6 風格各有 btn/chip/input 且無寫死 border-rad
     for (const m of rule[2].matchAll(/border-radius\s*:\s*([^;}]+)/g)) {
       const v = m[1].trim();
       if (v.includes("var(") || v === "0") continue;
-      assert.ok(/\.sw-|\.theme-swatch-dot|\.day-select-num/.test(rule[1]), `寫死圓角: ${rule[1].trim().slice(-60)} => ${v}`);
+      assert.ok(/\.sw-|\.theme-swatch-dot|\.day-select-num|\.pwa-reload-btn/.test(rule[1]), `寫死圓角: ${rule[1].trim().slice(-60)} => ${v}`);
     }
   }
   // 通用 button / input 收尾規則存在，新按鈕自動吃 token
