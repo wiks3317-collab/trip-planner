@@ -1476,3 +1476,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
 
 .pwa-reload-btn{display:grid;place-items:center;padding:0}
 .pwa-reload-btn svg{display:block}
+
+/* 重新整理按鈕：六站統一方形圓角，不隨風格改變 */
+:root[data-style] .pwa-reload-btn,.pwa-reload-btn{width:48px!important;height:48px!important;border-radius:14px!important}

@@ -68,9 +68,9 @@ if (window.top !== window.self) {
         var reloadBtn = document.createElement("button");
         reloadBtn.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
         reloadBtn.title = "重新整理";
-        reloadBtn.style.cssText = "position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));"
-          + "width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.15);"
-          + "background:rgba(255,255,255,.92);color:#333;display:grid;place-items:center;padding:0;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.2);";
+        reloadBtn.style.cssText = "position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));"
+          + "width:48px;height:48px;border-radius:14px;border:1px solid rgba(0,0,0,.15);"
+          + "background:rgba(255,255,255,.92);color:#333;display:grid;place-items:center;padding:0;z-index:9999;box-shadow:0 6px 18px rgba(0,0,0,.18);";
         reloadBtn.addEventListener("click", function () { try{sessionStorage.setItem("trip-splash-force","1")}catch(e){} location.reload(); });
         document.body.appendChild(reloadBtn);
         // 編輯視窗開啟時先藏起來，避免跟儲存按鈕重疊（小螢幕）
@@ -85,7 +85,7 @@ if (window.top !== window.self) {
       }
 
       var moduleSettled = false;
-      import("./app.js?v=22p10").then(function () {
+      import("./app.js?v=22p11").then(function () {
         moduleSettled = true;
         appLoaded = true;
       }).catch(function (err) {
@@ -123,7 +123,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
       container.appendChild(el);
       setTimeout(function () { el.remove(); }, 15000);
     });
-    navigator.serviceWorker.register("sw.js?v=22p10", { updateViaCache: "none" }).then(function (reg) {
+    navigator.serviceWorker.register("sw.js?v=22p11", { updateViaCache: "none" }).then(function (reg) {
       // PWA 從背景切回前景時主動檢查新版，不必等瀏覽器自己的排程
       reg.update().catch(function () {});
       document.addEventListener("visibilitychange", function () {
