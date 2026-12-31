@@ -1479,3 +1479,15 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
 
 /* 重新整理按鈕：六站統一方形圓角，不隨風格改變 */
 :root[data-style] .pwa-reload-btn,.pwa-reload-btn{width:48px!important;height:48px!important;border-radius:14px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}
+
+/* ===== 六站統一設計標準（2026-12-31）===== */
+:root[data-style=cute]{--radius-btn:999px;--radius-input:14px;--radius-card:24px;--radius-chip:999px}
+:root[data-style=tech]{--radius-btn:6px;--radius-input:6px;--radius-card:8px;--radius-chip:999px}
+:root[data-style=literary]{--radius-btn:999px;--radius-input:8px;--radius-card:14px;--radius-chip:999px}
+:root[data-style=industrial]{--radius-btn:32px;--radius-input:0;--radius-card:0;--radius-chip:0}
+:root[data-style=minimal]{--radius-btn:8px;--radius-input:8px;--radius-card:12px;--radius-chip:6px}
+:root[data-style=retro]{--radius-btn:12px;--radius-input:12px;--radius-card:18px;--radius-chip:999px}
+body,button,input,select,textarea{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+html[data-style] button:not(.pcard):not(.mtile):not(.dark-cell):not(#miniFab):not(.pwa-reload-btn):not(.theme-fab):not(.theme-swatch):not(.style-swatch):not(.theme-item):not(.sw):not(.board-go button):not(.board-xq button){border-radius:var(--radius-btn);border-width:1px;min-height:44px}
+html[data-style] input:not([type=hidden]):not([type=checkbox]):not([type=radio]),html[data-style] select,html[data-style] textarea{border-radius:var(--radius-input);border-width:1px;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
