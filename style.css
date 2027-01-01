@@ -1478,7 +1478,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
 .pwa-reload-btn svg{display:block}
 
 /* 重新整理按鈕：六站統一方形圓角，不隨風格改變 */
-:root[data-style] .pwa-reload-btn,.pwa-reload-btn{width:48px!important;height:48px!important;border-radius:14px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}
+:root[data-style] .pwa-reload-btn,.pwa-reload-btn{width:48px!important;height:48px!important;border-radius:14px!important;right:calc(16px + env(safe-area-inset-right))!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}
 
 /* ===== 六站統一設計標準（2026-12-31）===== */
 :root[data-style=cute]{--radius-btn:999px;--radius-input:14px;--radius-card:24px;--radius-chip:999px}
@@ -1493,24 +1493,54 @@ html[data-style] input:not([type=hidden]):not([type=checkbox]):not([type=radio])
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
 /* ===== PWA 頂部安全區（2027-01-01）=====
-   viewport-fit=cover 時內容延伸到狀態列／動態島底下：sticky 頂欄
-   padding-top 加上 safe-area-inset-top（原 8px 間距保留），按鈕落在
-   安全區下方，背景改不透明延伸覆蓋狀態列區；左右 safe-area 先前
-   已處理。桌面 safe-area=0 不受影響。
-   左側抽屜（fixed 貼頂）與景點面板（fixed top:6vh）一併避開頂部
-   安全區；toast 與右下重新整理鈕補底部 safe-area（後者先前已有）。 */
+   viewport-fit=cover 時內容延伸到狀態列／動態島底下。修法標準：
+   頂端那列直接延伸到最上面——容器不留 padding-top 給標題列上方，
+   標題列 top:0、padding-top 加上 safe-area-inset-top（原間距保留），
+   背景不透明覆蓋狀態列區，捲動內容不從標題列上方露出。
+   桌面 safe-area=0 不受影響。 */
 html[data-style] #app-header,#app-header{
   padding-top:calc(8px + env(safe-area-inset-top));
   background:var(--card-bg);
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-#trip-menu{
-  padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom);
+/* 左側抽屜：標題列貼齊最頂，safe-area 併入標題列 padding-top，
+   不留在抽屜容器上方；清單在標題列下方獨立捲動，不會穿出。 */
+#trip-menu{padding-top:0;padding-bottom:env(safe-area-inset-bottom)}
+.menu-header{
+  padding-top:calc(12px + env(safe-area-inset-top));
+  background:var(--sidebar);
 }
-#spot-panel-box{top:max(6vh,calc(env(safe-area-inset-top) + 8px))}
+/* 景點面板：手機全螢幕貼齊最頂（原 top:6vh 留縫），標題列背景
+   延伸覆蓋狀態列區；內容區在標題列下方捲動。桌面維持浮動面板。 */
+#spot-panel-box{top:0;bottom:0}
+@media (max-width:639px){
+  html[data-style] #spot-panel-box,#spot-panel-box{border-radius:0}
+}
+#spot-panel-header{
+  padding-top:calc(8px + env(safe-area-inset-top));
+  background:var(--card-bg);
+}
+#spot-panel-content{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 @media (min-width:640px){
-  #spot-panel-box{top:max(4vh,calc(env(safe-area-inset-top) + 8px))}
+  #spot-panel-box{top:max(2vh,calc(env(safe-area-inset-top) + 8px));bottom:2vh;border-radius:var(--radius-lg)}
+  #spot-panel-header{padding-top:8px}
+}
+/* 通用 modal（編輯／分享／外觀等）：底部 sheet 非全螢幕，頂部留
+   safe-area+8px 縫隙不進狀態列區；標題改 sticky 貼 sheet 頂，
+   不透明背景擋住捲動內容，內容不從標題上方露出。box 的
+   padding-top 移到標題列，避免 sticky 標題停在 padding 下方。 */
+#modal-box{padding-top:0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#modal-box .modal-title{
+  position:sticky;top:0;z-index:2;
+  margin:0 -16px 10px;padding:14px 16px 10px;
+  background:var(--card-bg);
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+}
+@media (max-width:639px){
+  #modal-box{max-height:calc(100dvh - env(safe-area-inset-top) - 8px)}
+}
+@media (min-width:640px){
+  #modal-box{padding-bottom:14px}
 }
 #toast-container{bottom:calc(22px + env(safe-area-inset-bottom))}
 

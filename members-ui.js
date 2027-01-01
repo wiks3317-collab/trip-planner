@@ -79,9 +79,10 @@ function renderManageMembersModal() {
     if (existing) existing.remove();
     const overlay = document.createElement("div");
     overlay.id = "member-name-editor-overlay";
-    overlay.style.cssText = "position:fixed;inset:0;z-index:120;background:rgba(20,25,22,.42);display:flex;align-items:center;justify-content:center;padding:20px;";
+    // 置中小對話框非全螢幕：上下 padding 加 safe-area，避免進狀態列／Home indicator 區
+    overlay.style.cssText = "position:fixed;inset:0;z-index:120;background:rgba(20,25,22,.42);display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));";
     overlay.innerHTML = `
-      <div role="dialog" aria-modal="true" aria-label="修改成員名稱" class="u-width-100 u-max-width-360px u-background-var-card-bg u-color-var-text u-border-radius-var-radius-lg u-padding-20px u-box-shadow-0-12px-40px-rgba-0-0-0-22">
+      <div role="dialog" aria-modal="true" aria-label="修改成員名稱" style="max-height:100%;overflow-y:auto;" class="u-width-100 u-max-width-360px u-background-var-card-bg u-color-var-text u-border-radius-var-radius-lg u-padding-20px u-box-shadow-0-12px-40px-rgba-0-0-0-22">
         <div class="modal-title">修改成員名稱</div>
         <div class="form-row"><label for="member-name-editor-input">成員名稱</label><input id="member-name-editor-input" type="text" maxlength="40" value="${escapeHtml(member.name || "")}" autocomplete="off"></div>
         <div class="form-actions">

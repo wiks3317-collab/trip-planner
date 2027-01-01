@@ -180,3 +180,23 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
   }
   @media (max-width: 680px) { .admin-table tr { border-radius: var(--radius-md, 12px); } }
+
+  /* PWA 頂部安全區（2027-01-01）：viewport-fit=cover 後內容延伸到
+     狀態列底下；後台無 sticky 頂欄，body 上下 padding 加 safe-area，
+     右下外觀鈕／面板避開 Home indicator，面板高度不進狀態列區。 */
+  body {
+    padding-top: calc(12px + env(safe-area-inset-top));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  @media (max-width: 600px) {
+    body {
+      padding-top: calc(8px + env(safe-area-inset-top));
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+  }
+  #admin-theme-btn { right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); }
+  #admin-theme-panel {
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    max-height: min(70vh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 76px));
+  }
