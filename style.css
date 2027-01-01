@@ -1491,3 +1491,25 @@ body,button,input,select,textarea{font-family:"Noto Sans TC","PingFang TC","Micr
 html[data-style] button:not(.pcard):not(.mtile):not(.dark-cell):not(#miniFab):not(.pwa-reload-btn):not(.theme-fab):not(.theme-swatch):not(.style-swatch):not(.theme-item):not(.sw){border-radius:var(--radius-btn);border-width:1px;min-height:44px}
 html[data-style] input:not([type=hidden]):not([type=checkbox]):not([type=radio]),html[data-style] select,html[data-style] textarea{border-radius:var(--radius-input);border-width:1px;min-height:44px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* ===== PWA 頂部安全區（2027-01-01）=====
+   viewport-fit=cover 時內容延伸到狀態列／動態島底下：sticky 頂欄
+   padding-top 加上 safe-area-inset-top（原 8px 間距保留），按鈕落在
+   安全區下方，背景改不透明延伸覆蓋狀態列區；左右 safe-area 先前
+   已處理。桌面 safe-area=0 不受影響。
+   左側抽屜（fixed 貼頂）與景點面板（fixed top:6vh）一併避開頂部
+   安全區；toast 與右下重新整理鈕補底部 safe-area（後者先前已有）。 */
+html[data-style] #app-header,#app-header{
+  padding-top:calc(8px + env(safe-area-inset-top));
+  background:var(--card-bg);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+#trip-menu{
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+#spot-panel-box{top:max(6vh,calc(env(safe-area-inset-top) + 8px))}
+@media (min-width:640px){
+  #spot-panel-box{top:max(4vh,calc(env(safe-area-inset-top) + 8px))}
+}
+#toast-container{bottom:calc(22px + env(safe-area-inset-bottom))}
