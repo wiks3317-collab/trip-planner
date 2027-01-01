@@ -139,6 +139,9 @@ html[data-theme="custom"] {
 
 * { box-sizing: border-box; }
 
+/* 關閉連點兩下放大（保留捲動與雙指縮放） */
+html, body { touch-action: manipulation; }
+
 html { font-size: var(--base-font-size); }
 
 body {
