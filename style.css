@@ -1488,7 +1488,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]
 :root[data-style=minimal]{--radius-btn:8px;--radius-input:8px;--radius-card:12px;--radius-chip:6px}
 :root[data-style=retro]{--radius-btn:12px;--radius-input:12px;--radius-card:18px;--radius-chip:999px}
 body,button,input,select,textarea{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
-html[data-style] button:not(.pcard):not(.mtile):not(.dark-cell):not(#miniFab):not(.pwa-reload-btn):not(.theme-fab):not(.theme-swatch):not(.style-swatch):not(.theme-item):not(.sw){border-radius:var(--radius-btn);border-width:1px;min-height:44px}
+html[data-style] button:not(.pcard):not(.mtile):not(.dark-cell):not(#miniFab):not(.pwa-reload-btn):not(.theme-fab):not(.theme-swatch):not(.style-swatch):not(.theme-item):not(.sw):not(.reorder-btn):not(.day-chip):not(.small-btn):not(.icon-btn):not(#current-member-badge){border-radius:var(--radius-btn);border-width:1px;min-height:44px}
 html[data-style] input:not([type=hidden]):not([type=checkbox]):not([type=radio]),html[data-style] select,html[data-style] textarea{border-radius:var(--radius-input);border-width:1px;min-height:44px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
@@ -1557,3 +1557,19 @@ html[data-style] #app-header,#app-header{
 .public-spot-note{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 .public-spot-map{display:inline-block;margin-top:10px;min-height:44px;padding:10px 0;font-weight:700}
 .public-share-divider{border:0;border-top:1px solid var(--border);margin:18px 0}
+
+/* ===== 景點卡高度修正（2027-01-01）=====
+   根源：六站統一層 min-height:44px 套到景點卡左側上下移動箭頭，
+   兩顆疊 88px＋卡片上下 padding 20px，整卡被撐到約 110px，
+   時間＋名稱一行卻上下大量空白。修法：箭頭／天數 chip／小按鈕／
+   圖示鈕加入統一層排除清單（見上方 :not 清單），次要按鈕改
+   36–40px 仍好點，主要按鈕維持 44px。 */
+.reorder-btn{width:30px;height:22px;min-height:0;padding:0;display:grid;place-items:center;font-size:10px}
+.spot-item{min-height:56px;padding:7px 12px}
+.day-select-item{min-height:56px;padding:7px 12px}
+.day-chip{min-height:38px;padding:7px 16px}
+.small-btn{min-height:38px}
+.icon-btn{min-height:38px}
+#app-header .icon-btn{min-width:38px;padding:6px 8px}
+#current-member-badge{min-height:38px}
+#app-header{padding-bottom:8px}
