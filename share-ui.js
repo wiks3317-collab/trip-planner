@@ -1,6 +1,8 @@
 // 邀請連結管理 UI（自 app.js 拆出，依賴注入）
 // 安全預設：新邀請連結預設 7 天到期、最多核准 5 次；統籌人仍可在建立時或建立後
 // 明確改成永久／無限次（傳 null），但「沒設定」不再等於永久有效。
+import { buildPublicSnapshot, genPublicToken, publicShareUrl } from "./public-share.js?v=22p18";
+
 export const INVITE_DEFAULT_DAYS = 7;
 export const INVITE_DEFAULT_MAX_USES = 5;
 export function inviteDefaults(now = new Date()) {
@@ -21,6 +23,7 @@ export function createShareUi(deps) {
     doc,
     escapeHtml,
     genShortCode,
+    getDoc,
     getDocs,
     isOffline,
     isOwner,
@@ -161,7 +164,99 @@ function inviteUrlOf(code) {
   return `${window.location.origin}${window.location.pathname}?openExternalBrowser=1#/s/${code}`;
 }
 
-// 分享行程：只保留「邀請連結」這一種分享方式
+
+// ------------------------------------------------------------
+// 唯讀分享連結（公開快照 publicTrips/{token}）
+// 不用登入、不用申請核准即可看行程；快照只含標題／天數／景點／時間／備註，
+// 不含記帳與成員個資。統籌人端開啟分享視窗或行程內容變動時同步快照。
+// 鏡像 trips/{tripId}/publicShare/current 只存 token，供統籌人找回目前連結。
+// ------------------------------------------------------------
+async function loadPublicShare() {
+  if (!state.tripId || typeof getDoc !== "function") return null;
+  try {
+    const snap = await getDoc(doc(db, "trips", state.tripId, "publicShare", "current"));
+    return snap.exists() ? snap.data() : null;
+  } catch (err) {
+    console.error("[publicShare] 讀取唯讀分享狀態失敗", err);
+    return null;
+  }
+}
+
+async function fetchDaysWithSpots() {
+  const daysSnap = await getDocs(query(collection(db, "trips", state.tripId, "days"), orderBy("order", "asc")));
+  const days = [];
+  for (const d of daysSnap.docs) {
+    const spotsSnap = await getDocs(query(collection(db, "trips", state.tripId, "days", d.id, "spots"), orderBy("order", "asc")));
+    days.push({ id: d.id, ...d.data(), spots: spotsSnap.docs.map((x) => ({ id: x.id, ...x.data() })) });
+  }
+  return days;
+}
+
+async function writePublicSnapshot(token) {
+  const daysWithSpots = await fetchDaysWithSpots();
+  const snapshot = buildPublicSnapshot({
+    tripId: state.tripId, ownerUid: currentUid(), trip: state.trip, daysWithSpots,
+  });
+  const batch = rawWriteBatch(db);
+  batch.set(doc(db, "publicTrips", token), { ...snapshot, updatedAt: serverTimestamp() });
+  batch.set(doc(db, "trips", state.tripId, "publicShare", "current"), {
+    token, enabled: true, updatedAt: serverTimestamp(),
+  });
+  await withTimeout(batch.commit(), STRICT_TIMEOUT_MS);
+  return snapshot;
+}
+
+async function enablePublicShare() {
+  if (isOffline()) return { token: null, error: "offline" };
+  try {
+    const token = genPublicToken();
+    await writePublicSnapshot(token);
+    return { token, error: null };
+  } catch (err) {
+    console.error("[publicShare] 建立唯讀分享失敗", err);
+    return { token: null, error: err?.code || "unknown" };
+  }
+}
+
+async function disablePublicShare() {
+  const current = await loadPublicShare();
+  const batch = rawWriteBatch(db);
+  if (current?.token) batch.delete(doc(db, "publicTrips", current.token));
+  batch.delete(doc(db, "trips", state.tripId, "publicShare", "current"));
+  await withTimeout(batch.commit(), STRICT_TIMEOUT_MS);
+}
+
+async function resetPublicShare() {
+  const current = await loadPublicShare();
+  const result = await enablePublicShare();
+  if (result.token && current?.token && current.token !== result.token) {
+    const batch = rawWriteBatch(db);
+    batch.delete(doc(db, "publicTrips", current.token));
+    await withTimeout(batch.commit(), STRICT_TIMEOUT_MS).catch(() => {});
+  }
+  return result;
+}
+
+// 行程內容變動時由統籌人端同步快照（app.js debounce 呼叫）；未開啟分享時不做事。
+let publicSyncInFlight = false;
+async function syncPublicShareSnapshot() {
+  if (publicSyncInFlight || isOffline() || !state.tripId || !isOwner()) return;
+  publicSyncInFlight = true;
+  try {
+    const current = await loadPublicShare();
+    if (current?.enabled && current.token) await writePublicSnapshot(current.token);
+  } catch (err) {
+    console.warn("[publicShare] 快照同步失敗（不影響行程本身）", err);
+  } finally {
+    publicSyncInFlight = false;
+  }
+}
+
+function publicUrlOf(token) {
+  return publicShareUrl(token, window.location.origin, window.location.pathname);
+}
+
+// 分享行程：邀請連結（申請核准加入）＋唯讀分享連結（免登入查看）
 async function renderShareTripModal() {
   if (!isOwner()) {
     openModal("分享此行程", `
@@ -183,6 +278,8 @@ async function renderShareTripModal() {
     return;
   }
   const active = links.filter((l) => inviteLinkStatus(l) === "active");
+  const publicShare = await loadPublicShare();
+  if (publicShare?.enabled && publicShare.token) syncPublicShareSnapshot();
 
   openModal("分享此行程", `
     <p class="u-font-size-13px u-color-var-text-muted u-margin-top-0">把邀請連結傳給同行的人。對方打開後需先申請加入，經你核准並綁定成員身份後，才能看到行程內容。</p>
@@ -201,6 +298,17 @@ async function renderShareTripModal() {
           <button class="u-margin-top-8px secondary-btn full-width copy-share-invite-btn" data-url="${escapeHtml(url)}">📋 複製邀請連結</button>
         </div>`;
     }).join("") : `<p class="u-font-size-13px u-color-var-text-muted">目前沒有可用的邀請連結，請先建立一組。</p>`}
+    <hr class="public-share-divider">
+    <p class="u-font-size-13px u-margin-top-0"><strong>👀 唯讀分享連結</strong></p>
+    <p class="u-font-size-13px u-color-var-text-muted u-margin-top-0">不用登入、不用申請核准，打開就能看行程（標題、天數、景點、時間、備註）。看不到記帳與成員資料，也不能編輯。關閉或重設後舊連結立即失效。</p>
+    ${publicShare?.enabled && publicShare.token ? `
+      <input type="text" readonly value="${escapeHtml(publicUrlOf(publicShare.token))}" class="u-width-100 u-font-size-12px u-padding-6px-8px u-border-1px-solid-var-border u-border-radius-var-radius-input">
+      <button class="u-margin-top-8px secondary-btn full-width" id="copy-public-share-btn" data-url="${escapeHtml(publicUrlOf(publicShare.token))}">📋 複製唯讀連結</button>
+      <div class="u-display-flex u-gap-8px u-margin-top-8px">
+        <button class="secondary-btn" id="reset-public-share-btn">🔄 重設連結</button>
+        <button class="danger-btn" id="disable-public-share-btn">關閉唯讀分享</button>
+      </div>` : `
+      <button class="primary-btn full-width" id="enable-public-share-btn">開啟唯讀分享連結</button>`}
     <button class="u-margin-top-10px primary-btn full-width" id="create-share-invite-btn">＋ 建立新的邀請連結（預設 7 天・最多 5 次）</button>
     <button class="u-margin-top-8px secondary-btn full-width" id="goto-invite-manage-btn">⚙️ 設定到期時間／刪除連結</button>
     <div class="form-actions">
@@ -230,6 +338,29 @@ async function renderShareTripModal() {
     closeModal();
     renderManageMembersModal();
   });
+  const publicBtn = document.getElementById("enable-public-share-btn");
+  if (publicBtn) publicBtn.addEventListener("click", async () => {
+    publicBtn.disabled = true; publicBtn.textContent = "建立中...";
+    const result = await enablePublicShare();
+    if (!result.token) { toast(shortlinkErrorMessage(result.error)); renderShareTripModal(); return; }
+    toast("唯讀分享連結已開啟"); renderShareTripModal();
+  });
+  const copyPublicBtn = document.getElementById("copy-public-share-btn");
+  if (copyPublicBtn) copyPublicBtn.addEventListener("click", () => copyText(copyPublicBtn.dataset.url, "唯讀連結已複製"));
+  const resetPublicBtn = document.getElementById("reset-public-share-btn");
+  if (resetPublicBtn) resetPublicBtn.addEventListener("click", async () => {
+    resetPublicBtn.disabled = true;
+    const result = await resetPublicShare();
+    toast(result.token ? "已重設，舊連結失效" : shortlinkErrorMessage(result.error));
+    renderShareTripModal();
+  });
+  const disablePublicBtn = document.getElementById("disable-public-share-btn");
+  if (disablePublicBtn) disablePublicBtn.addEventListener("click", async () => {
+    disablePublicBtn.disabled = true;
+    try { await disablePublicShare(); toast("唯讀分享已關閉"); }
+    catch (err) { toast(shortlinkErrorMessage(err?.code)); }
+    renderShareTripModal();
+  });
   const nativeBtn = document.getElementById("native-share-btn");
   if (nativeBtn) {
     nativeBtn.addEventListener("click", () => {
@@ -238,5 +369,5 @@ async function renderShareTripModal() {
   }
 }
 
-  return { createTripInviteLink, deleteInviteLink, inviteLinkStatus, inviteLinkStatusLabel, inviteUrlOf, isInviteLinkValid, loadInviteLinks, parseDatetimeLocal, renderShareTripModal, setInviteLinkExpiry, setInviteLinkMaxUses, toDatetimeLocalValue };
+  return { createTripInviteLink, deleteInviteLink, disablePublicShare, enablePublicShare, loadPublicShare, publicUrlOf, resetPublicShare, syncPublicShareSnapshot, inviteLinkStatus, inviteLinkStatusLabel, inviteUrlOf, isInviteLinkValid, loadInviteLinks, parseDatetimeLocal, renderShareTripModal, setInviteLinkExpiry, setInviteLinkMaxUses, toDatetimeLocalValue };
 }

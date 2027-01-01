@@ -1513,3 +1513,17 @@ html[data-style] #app-header,#app-header{
   #spot-panel-box{top:max(4vh,calc(env(safe-area-inset-top) + 8px))}
 }
 #toast-container{bottom:calc(22px + env(safe-area-inset-bottom))}
+
+/* 唯讀分享頁（#/public/TOKEN） */
+.public-trip{max-width:720px;margin:0 auto;padding:16px 14px 48px}
+.public-trip-banner{display:inline-block;padding:6px 12px;border:1px solid var(--border);border-radius:var(--radius-chip,999px);background:var(--surface-soft,var(--card-bg));font-size:13px;font-weight:700;margin-bottom:12px}
+.public-trip-title{margin:0 0 12px;font-size:24px;overflow-wrap:anywhere}
+.public-day-title{margin:14px 0 10px;font-size:18px;overflow-wrap:anywhere}
+.public-spot-list{display:grid;gap:10px}
+.public-spot-card{padding:14px}
+.public-spot-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.public-spot-time{font-weight:800;color:var(--primary)}
+.public-spot-place{margin:6px 0 0;color:var(--text-muted);font-size:14px;overflow-wrap:anywhere}
+.public-spot-note{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.public-spot-map{display:inline-block;margin-top:10px;min-height:44px;padding:10px 0;font-weight:700}
+.public-share-divider{border:0;border-top:1px solid var(--border);margin:18px 0}

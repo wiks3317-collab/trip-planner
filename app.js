@@ -3,32 +3,33 @@
 // 純前端 + Firebase Firestore（即時同步資料庫）
 // ============================================================
 
-import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=22p17";
-import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=22p17";
-import { planMemberAccess } from "./member-access.js?v=22p17";
-import { buildIcs } from "./ics-export.js?v=22p17";
-import { fetchExchangeRate } from "./currency.js?v=22p17";
-import { createExpenseStore } from "./expense-store.js?v=22p17";
-import { createItineraryStore } from "./itinerary-store.js?v=22p17";
-import { createWishStore } from "./wish-store.js?v=22p17";
-import { createListenerRegistry } from "./firestore-listeners.js?v=22p17";
-import { placeToFields, spotToPlace } from "./place-utils.js?v=22p17";
+import { db, auth, authReady, offlineCacheMode, googleSignIn, reauthenticateGoogle, appSignOut } from "./firebase-config.js?v=22p18";
+import { escapeHtml, safeHttpUrl, safeMediaUrl, safeDecodeURIComponent } from "./html-utils.js?v=22p18";
+import { planMemberAccess } from "./member-access.js?v=22p18";
+import { buildIcs } from "./ics-export.js?v=22p18";
+import { fetchExchangeRate } from "./currency.js?v=22p18";
+import { createExpenseStore } from "./expense-store.js?v=22p18";
+import { createItineraryStore } from "./itinerary-store.js?v=22p18";
+import { createWishStore } from "./wish-store.js?v=22p18";
+import { createListenerRegistry } from "./firestore-listeners.js?v=22p18";
+import { placeToFields, spotToPlace } from "./place-utils.js?v=22p18";
 import {
   THEME_PRESETS, STYLE_PRESETS, PALETTE_FIELDS, DEFAULT_CUSTOM_PALETTE, SIZE_PRESETS, LS_CUSTOM_PALETTE,
   loadAppearance, saveAppearance, loadCustomPalette, saveCustomPalette,
   applyAppearance, applyTripBackground,
-} from "./appearance.js?v=22p17";
-import { createSyncOffline } from "./sync-offline.js?v=22p17";
-import { createTravelUi } from "./travel-ui.js?v=22p17";
-import { createSpotUi } from "./spot-ui.js?v=22p17";
-import { createExpensesUi } from "./expenses-ui.js?v=22p17";
-import { endpointFor } from "./travel.js?v=22p17";
-import { createSettingsUi } from "./settings-ui.js?v=22p17";
-import { createShareUi, inviteDefaults } from "./share-ui.js?v=22p17";
-import { createAuthUi } from "./auth-ui.js?v=22p17";
-import { createTripHomeUi } from "./trip-home-ui.js?v=22p17";
-import { createMembersUi } from "./members-ui.js?v=22p17";
-import { normalizeEmail, memberEmailsOf, findMemberByEmail } from "./member-name.js?v=22p17";
+} from "./appearance.js?v=22p18";
+import { createSyncOffline } from "./sync-offline.js?v=22p18";
+import { createTravelUi } from "./travel-ui.js?v=22p18";
+import { createSpotUi } from "./spot-ui.js?v=22p18";
+import { createExpensesUi } from "./expenses-ui.js?v=22p18";
+import { endpointFor } from "./travel.js?v=22p18";
+import { createSettingsUi } from "./settings-ui.js?v=22p18";
+import { createShareUi, inviteDefaults } from "./share-ui.js?v=22p18";
+import { isPublicToken, renderPublicTripHtml } from "./public-share.js?v=22p18";
+import { createAuthUi } from "./auth-ui.js?v=22p18";
+import { createTripHomeUi } from "./trip-home-ui.js?v=22p18";
+import { createMembersUi } from "./members-ui.js?v=22p18";
+import { normalizeEmail, memberEmailsOf, findMemberByEmail } from "./member-name.js?v=22p18";
 import {
   collection, doc, getDoc, getDocFromCache, getDocs,
   setDoc as rawSetDoc, updateDoc as rawUpdateDoc, deleteDoc as rawDeleteDoc,
@@ -321,8 +322,8 @@ const {
 const { closeMenu, renderTripMenu } = createSettingsUi({
   DEFAULT_CUSTOM_PALETTE, LS_CUSTOM_PALETTE, PALETTE_FIELDS, SIZE_PRESETS, STYLE_PRESETS, THEME_PRESETS, applyAppearance, canViewContent, clearLocalOfflineData, closeModal, downloadTripForOffline, escapeHtml, getMyTrips, getOfflineDownloads, hideMyTrip, isOffline, isOwner, loadAppearance, loadCustomPalette, navigate, openConfirm, openModal, removeMyTrip, renderBackgroundSettingsModal, renderCurrencySettingsModal, renderManageMembersModal: (...a) => renderManageMembersModal(...a), renderNewTripModal: (...a) => renderNewTripModal(...a), renderShareTripModal: (...a) => renderShareTripModal(...a), saveAppearance, saveCustomPalette, setManualOffline, state, sync, syncNow, toast, updateSyncBadge, withTimeout,
 });
-const { createTripInviteLink, deleteInviteLink, inviteLinkStatus, inviteLinkStatusLabel, inviteUrlOf, isInviteLinkValid, loadInviteLinks, parseDatetimeLocal, renderShareTripModal, setInviteLinkExpiry, setInviteLinkMaxUses, toDatetimeLocalValue } = createShareUi({
-  STRICT_TIMEOUT_MS, Timestamp, closeModal, collection, copyText: (...a) => copyText(...a), currentUid, db, doc, escapeHtml, genShortCode: (...a) => genShortCode(...a), getDocs, isOffline, isOwner, offlineError, openModal, orderBy, query, rawWriteBatch, renderManageMembersModal: (...a) => renderManageMembersModal(...a), serverTimestamp, shortlinkErrorMessage: (...a) => shortlinkErrorMessage(...a), state, toast, withTimeout,
+const { createTripInviteLink, deleteInviteLink, syncPublicShareSnapshot, inviteLinkStatus, inviteLinkStatusLabel, inviteUrlOf, isInviteLinkValid, loadInviteLinks, parseDatetimeLocal, renderShareTripModal, setInviteLinkExpiry, setInviteLinkMaxUses, toDatetimeLocalValue } = createShareUi({
+  STRICT_TIMEOUT_MS, Timestamp, closeModal, collection, copyText: (...a) => copyText(...a), currentUid, db, doc, escapeHtml, genShortCode: (...a) => genShortCode(...a), getDoc, getDocs, isOffline, isOwner, offlineError, openModal, orderBy, query, rawWriteBatch, renderManageMembersModal: (...a) => renderManageMembersModal(...a), serverTimestamp, shortlinkErrorMessage: (...a) => shortlinkErrorMessage(...a), state, toast, withTimeout,
 });
 const { attachRequestAccessHandler, copyText, genShortCode, getShortlinkData, importSyncCode, permLabel, renderAccessGate, renderLoading, renderLoginGate, renderNewTripModal, renderTripDeleted, renderTripDisabled, renderWelcome, shortlinkErrorMessage } = createAuthUi({
   ACCESS_REQUEST_NAME_MAX, STRICT_TIMEOUT_MS, appSignOut, auth, clearLocalOfflineData, clearUnsub, closeMenu: (...a) => closeMenu(...a), closeModal, createEditAccessRequest, createTrip, currentUid, db, doc, escapeHtml, failMsg, getDoc, getMyTrips, googleSignIn, isOffline, listenerRegistry, myMember, navigate, newLocalId, openModal, rawSetDoc, route, serverTimestamp, state, sync, toast, withTimeout,
@@ -507,6 +508,10 @@ function parseHash() {
     result.importCode = safeDecodeURIComponent(parts[1]);
     return result;
   }
+  if (parts[0] === "public" && parts[1]) {
+    result.publicToken = safeDecodeURIComponent(parts[1]);
+    return result;
+  }
   if (parts[0] === "s" && parts[1]) {
     result.shortCode = safeDecodeURIComponent(parts[1]);
     return result;
@@ -535,6 +540,11 @@ async function route() {
 
   if (r.shortCode) {
     resolveTripShortCode(r.shortCode);
+    return;
+  }
+
+  if (r.publicToken) {
+    renderPublicTrip(r.publicToken);
     return;
   }
 
@@ -630,6 +640,61 @@ function stopContentSubscriptions() {
   state.expenses = [];
   state.wishes = [];
   state.currentSpot = null;
+}
+
+
+// ------------------------------------------------------------
+// 唯讀分享頁（#/public/TOKEN）：免登入，只讀 publicTrips/{token} 快照。
+// ------------------------------------------------------------
+let publicRenderSeq = 0;
+async function renderPublicTrip(token) {
+  const seq = ++publicRenderSeq;
+  clearAllUnsub();
+  state.tripId = null;
+  state.trip = null;
+  applyTripBackground(null);
+  hideSpotPanel();
+  const root = document.getElementById("app-root");
+  const titleEl = document.getElementById("header-trip-name");
+  if (titleEl) titleEl.textContent = "旅行行程（唯讀分享）";
+  if (!isPublicToken(token)) {
+    root.innerHTML = `<div class="card public-trip"><h2>連結無效</h2><p class="empty-hint">這組唯讀分享連結格式不正確，請確認是否完整複製。</p></div>`;
+    return;
+  }
+  root.innerHTML = `<div id="loading-screen"><p>載入行程中...</p></div>`;
+  try {
+    const snap = await getDoc(doc(db, "publicTrips", token));
+    if (seq !== publicRenderSeq) return;
+    if (!snap.exists()) {
+      root.innerHTML = `<div class="card public-trip"><h2>連結已失效</h2><p class="empty-hint">統籌人可能已關閉或重設唯讀分享，請向對方索取新的連結。</p></div>`;
+      return;
+    }
+    const snapshot = snap.data();
+    if (titleEl) titleEl.textContent = snapshot.title || "旅行行程";
+    let selectedDay = 0;
+    const draw = () => { root.innerHTML = renderPublicTripHtml(snapshot, escapeHtml, selectedDay); };
+    draw();
+    root.querySelectorAll(".public-day-chip").forEach((btn) => {
+      btn.addEventListener("click", () => { selectedDay = Number(btn.dataset.day) || 0; draw(); bindChips(); });
+    });
+    function bindChips() {
+      root.querySelectorAll(".public-day-chip").forEach((btn) => {
+        btn.addEventListener("click", () => { selectedDay = Number(btn.dataset.day) || 0; draw(); bindChips(); });
+      });
+    }
+  } catch (err) {
+    console.error("[publicShare] 載入唯讀行程失敗", err);
+    if (seq !== publicRenderSeq) return;
+    root.innerHTML = `<div class="card public-trip"><h2>載入失敗</h2><p class="empty-hint">請確認網路連線後重新整理；若持續失敗，可能是 Firestore Rules 尚未更新（publicTrips 集合）。</p></div>`;
+  }
+}
+
+// 統籌人端：行程內容變動後 debounce 同步公開快照（未開啟分享時 sync 內部直接略過）。
+let publicSyncTimer = null;
+function schedulePublicSync() {
+  if (!isOwner()) return;
+  clearTimeout(publicSyncTimer);
+  publicSyncTimer = setTimeout(() => syncPublicShareSnapshot(), 3000);
 }
 
 async function resolveTripShortCode(code) {
@@ -1141,6 +1206,7 @@ function subscribeDays() {
   listenerRegistry.subscribe("days", q, (snap) => {
     if (state.tripId !== tripId) return;
     state.days = sortByOrder(snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) })));
+    schedulePublicSync();
     if ((!state.currentDayId || !state.days.find((d) => d.id === state.currentDayId)) && state.days.length) {
       state.currentDayId = state.days[0].id;
     }
@@ -1222,6 +1288,7 @@ function subscribeSpots(dayId) {
   listenerRegistry.subscribe("spots", q, (snap) => {
     if (state.tripId !== tripId || state.currentDayId !== dayId) return;
     state.spots = sortByOrder(snap.docs.map((d) => ({ id: d.id, ...d.data(SNAP_OPTS) })));
+    schedulePublicSync();
     if (state.tripSection === "itinerary" && !state.currentSpotId) {
       renderTripHome();
     }
@@ -1419,6 +1486,7 @@ document.getElementById("rename-trip-btn").addEventListener("click", () => {
 // 啟動
 // ------------------------------------------------------------
 authReady.then((user) => {
+  if (!user && parseHash().publicToken) { route(); return; } // 唯讀分享免登入
   if (!user) { renderLoginGate(); return; } // v21p18：未登入 → 顯示 Google 登入畫面
   if (user.isAnonymous) setTimeout(() => toast("建議到「☰ › 我的帳號」綁定 Google 帳號，換裝置也能看到行程"), 1500);
   if (sync.manualOffline) disableNetwork(db).catch(() => {}); // 上次開著離線模式，這次也維持

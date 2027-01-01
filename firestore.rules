@@ -81,6 +81,18 @@ service cloud.firestore {
         && (!('createdAt' in data) || data.createdAt is timestamp);
     }
 
+    // 唯讀分享公開快照（publicTrips/{token}）欄位驗證：
+    // 只允許公開欄位，記帳／成員／email／access／預算等私人欄位一律不得進入快照。
+    function validPublicTrip(data) {
+      return data.keys().hasOnly(['type', 'tripId', 'ownerUid', 'title', 'days', 'updatedAt'])
+        && data.type == 'publicTrip'
+        && data.tripId is string && data.tripId.size() > 0 && data.tripId.size() <= 128
+        && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+        && data.title is string && data.title.size() <= 200
+        && data.days is list && data.days.size() <= 60
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
     // 行程主文件的已知欄位清單（對照 app.js createTrip／各 update 與 admin.js 匯入、停用、軟刪除）。
     function tripFields() {
       return ['name', 'members', 'ownerUid', 'access', 'authModelVersion', 'createdAt',
@@ -508,6 +520,21 @@ service cloud.firestore {
         allow delete: if isOwner(tripId) || isAdminEditor();
       }
 
+      // 唯讀分享鏡像：只存目前公開 token，供統籌人找回／關閉／重設連結。
+      // 實際公開內容在 publicTrips/{token}；這裡只有統籌人可讀寫。
+      match /publicShare/{docId} {
+        allow get, list: if isOwner(tripId) || isAdmin();
+        allow create, update: if isOwner(tripId)
+          && docId == 'current'
+          && request.resource.data.keys().hasOnly(['token', 'enabled', 'updatedAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() >= 24
+          && request.resource.data.token.size() <= 64
+          && request.resource.data.enabled is bool
+          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+        allow delete: if isOwner(tripId) || isAdminEditor();
+      }
+
       // Gmail 預先指派：文件 ID = 被指派的 email（小寫）。
       // 只有統籌人能建立／修改／刪除指派；被指派本人只能讀自己那筆並標記已認領。
       match /emailInvites/{email} {
@@ -604,6 +631,22 @@ service cloud.firestore {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list: if false;
       allow create, update, delete: if false;
+    }
+
+    // 唯讀分享公開快照：知道 token 的人免登入可讀單一文件（get），
+    // 禁止 list 列舉所有 token；原始 trips 集合不因此開放。
+    // 只有該行程統籌人可建立／更新／刪除，且快照欄位受 validPublicTrip 白名單限制。
+    match /publicTrips/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if signedIn()
+        && token.size() >= 24 && token.size() <= 64
+        && request.resource.data.ownerUid == request.auth.uid
+        && isOwner(request.resource.data.tripId)
+        && validPublicTrip(request.resource.data)
+        && (resource == null || resource.data.tripId == request.resource.data.tripId);
+      allow delete: if signedIn()
+        && (isOwner(resource.data.tripId) || isAdminEditor());
     }
 
     match /shortlinks/{code} {
