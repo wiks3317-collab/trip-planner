@@ -1576,3 +1576,42 @@ html[data-style] #app-header,#app-header{
 #app-header .icon-btn{min-width:38px;padding:6px 8px}
 #current-member-badge{min-height:38px}
 #app-header{padding-bottom:8px}
+
+/* ===== 間距標準統一（2027-01-02）=====
+   Token：頁面邊距14／方塊內距16／區塊間距14／一般間距8／大間距12／
+   主要按鈕44／次要按鈕38／輸入框44；桌面容器內距24。
+   容器 margin:auto 置中、內容靠左。
+   小控制項排除（維持原設計，不被本層撐高或壓扁）：
+   小箭頭（.reorder-btn 上下移、day-selector chevron）、
+   chips（.day-chip、.checkbox-chip、#current-member-badge）、
+   星星／色票（.theme-swatch/.style-swatch-btn、palette 色票 input）、
+   次要小按鈕（.small-btn、.icon-btn、.danger-btn、palette-editor select、
+   .pwa-reload-btn 48×48 右下）；景點列 .spot-item/.day-select-item 維持 56。
+   本層不動：六風格 radius、1px 框線、focus 2px、Noto Sans TC、
+   安全區頂+底（header/modal/spot-panel 既有 safe-area 規則保留）、
+   touch-action、modal/overlay 定位。 */
+:root{--space-page:14px;--space-card:16px;--space-section:14px;--space-gap:8px;--space-gap-lg:12px;--btn-h:44px;--btn-h-sm:38px;--input-h:44px}
+#app-root{margin-left:auto;margin-right:auto;padding-left:var(--space-page);padding-right:var(--space-page);text-align:left}
+#app-header{padding-left:max(var(--space-page),env(safe-area-inset-left));padding-right:max(var(--space-page),env(safe-area-inset-right))}
+@media(min-width:768px){
+  #app-root{padding-left:24px;padding-right:24px}
+  #app-header{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+}
+.card{padding:var(--space-card);margin-bottom:var(--space-section);text-align:left}
+/* boot.js 診斷錯誤卡 inline margin/padding:20px，需 !important 才收回標準 */
+#app-root>.card{padding:var(--space-card)!important;margin:0 0 var(--space-section)!important}
+.section-title{margin-top:var(--space-section)}
+.tabs{margin-bottom:var(--space-section)}
+#modal-box{padding-left:var(--space-card);padding-right:var(--space-card)}
+#spot-panel-content{padding-left:var(--space-card);padding-right:var(--space-card)}
+.public-trip{padding-left:var(--space-page);padding-right:var(--space-page)}
+@media(min-width:768px){.public-trip{padding-left:24px;padding-right:24px}}
+.public-spot-list{gap:var(--space-gap-lg)}
+.public-spot-card{padding:var(--space-card)}
+html[data-style] .primary-btn,html[data-style] .secondary-btn{min-height:var(--btn-h);padding-top:10px;padding-bottom:10px;line-height:1.3}
+html[data-style] input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),html[data-style] select{min-height:var(--input-h);padding-top:9px;padding-bottom:9px;line-height:1.3}
+/* 排除清單還原（特異度需 !important 才蓋得過上方通用層） */
+html[data-style] .small-btn,html[data-style] .icon-btn,html[data-style] .day-chip,html[data-style] #current-member-badge{min-height:var(--btn-h-sm)!important}
+html[data-style] .reorder-btn{min-height:0!important;padding:0}
+html[data-style] .palette-editor select{min-height:var(--btn-h-sm)!important;padding-top:6px;padding-bottom:6px}
+html[data-style] .palette-item input[type="color"]{min-height:0!important;padding:0}

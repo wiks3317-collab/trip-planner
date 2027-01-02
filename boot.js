@@ -85,7 +85,7 @@ if (window.top !== window.self) {
       }
 
       var moduleSettled = false;
-      import("./app.js?v=22p21").then(function () {
+      import("./app.js?v=22p22").then(function () {
         moduleSettled = true;
         appLoaded = true;
       }).catch(function (err) {
@@ -123,7 +123,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
       container.appendChild(el);
       setTimeout(function () { el.remove(); }, 15000);
     });
-    navigator.serviceWorker.register("sw.js?v=22p21", { updateViaCache: "none" }).then(function (reg) {
+    navigator.serviceWorker.register("sw.js?v=22p22", { updateViaCache: "none" }).then(function (reg) {
       // PWA 從背景切回前景時主動檢查新版，不必等瀏覽器自己的排程
       reg.update().catch(function () {});
       document.addEventListener("visibilitychange", function () {

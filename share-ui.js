@@ -1,7 +1,7 @@
 // 邀請連結管理 UI（自 app.js 拆出，依賴注入）
 // 安全預設：新邀請連結預設 7 天到期、最多核准 5 次；統籌人仍可在建立時或建立後
 // 明確改成永久／無限次（傳 null），但「沒設定」不再等於永久有效。
-import { buildPublicSnapshot, genPublicToken, publicShareUrl } from "./public-share.js?v=22p21";
+import { buildPublicSnapshot, genPublicToken, publicShareUrl } from "./public-share.js?v=22p22";
 
 export const INVITE_DEFAULT_DAYS = 7;
 export const INVITE_DEFAULT_MAX_USES = 5;
